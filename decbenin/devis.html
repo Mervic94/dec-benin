@@ -1,0 +1,565 @@
+s<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Devis gratuit — Estimation indicative en 60 secondes | DEC Déménagement Express Cotonou</title>
+<meta name="description" content="Estimez votre déménagement à Cotonou, Calavi, Parakou, Lomé, Abidjan et dans toute la CEDEAO : parcours guidé A-E, inventaire m³, distance routière réelle, ticket clair et confirmation définitive par DEC sur WhatsApp. Gratuit, sans engagement.">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Archivo:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ EN-TÊTE DEC ============ -->
+<header class="site-head" id="siteHeader">
+  <span id="brandName" hidden>DEC — Déménagement Express Cotonou</span>
+  <div class="wrap head-in">
+    <a aria-label="DEC — accueil" class="logo" href="index.html">
+      <span class="logo-tile"><svg class="ico" style="width:24px;height:24px" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.5S3.8 17.4 3.8 11V4.9L12 2l8.2 2.9V11c0 6.4-8.2 10.5-8.2 10.5z"/><path fill="#8C1D18" d="M12 6.5 7.5 10.2h1.4v4.3h6.2v-4.3h1.4L12 6.5z"/></svg></span>
+      <span class="logo-txt"><b>DEC<i>.</i></b><span>DÉMÉNAGEMENT EXPRESS · COTONOU</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="index.html">Accueil</a>
+      <a href="services.html">Services</a>
+      <a class="on" href="#estimateur">Devis</a>
+      <a href="a-propos.html">À propos</a>
+      <a href="organiser.html">Guide</a>
+      <a href="faq.html">FAQ</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="head-right">
+      <a class="head-tel" id="headTel" href="tel:+2290166355509">+229 01 66 35 55 09</a>
+      <a class="btn btn-wa btn-head" id="headWa" href="https://wa.me/2290166355509" target="_blank" rel="noopener" aria-label="WhatsApp DEC">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+        WhatsApp
+      </a>
+      <button class="burger" id="burger" aria-label="Ouvrir le menu" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-nav" id="mobileNav" aria-label="Menu mobile">
+  <a href="index.html"><small>01</small>Accueil</a>
+  <a href="services.html"><small>02</small>Services</a>
+  <a href="#estimateur"><small>03</small>Devis</a>
+  <a href="a-propos.html"><small>04</small>À propos</a>
+  <a href="organiser.html"><small>05</small>Guide</a>
+  <a href="faq.html"><small>06</small>FAQ</a>
+  <a href="contact.html"><small>07</small>Contact</a>
+  <a id="heroTel" href="tel:+2290166355509"><small>08</small>Appeler</a>
+  <a id="heroWa" href="https://wa.me/2290166355509" target="_blank" rel="noopener"><small>09</small>WhatsApp</a>
+</nav>
+
+<div id="main">
+
+<!-- ============ HERO COMPACT ============ -->
+<section class="hero hero-mini" id="estimateur">
+  <div class="wrap">
+    <p class="kicker"><span class="dot-live" aria-hidden="true"></span>Estimateur en ligne · Cotonou, Bénin &amp; pays de la CEDEAO</p>
+    <h1>Estimez votre déménagement, <span class="accent">simplement.</span></h1>
+    <p class="hero-sub">Cinq étapes, un ticket clair et une réponse par WhatsApp.</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="banner" id="restoreBanner" hidden>
+    <div class="bi" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    </div>
+    <div class="bd"><b>Une sélection sauvegardée a été trouvée sur cet appareil.</b><div class="hint" id="restoreTxt"></div></div>
+    <div class="bbn">
+      <button class="btn btn-pri sm" id="restoreYes">Reprendre</button>
+      <button class="btn btn-ghost sm" id="restoreNo">Ignorer</button>
+    </div>
+  </div>
+  <div class="banner banner-err" id="geoError" hidden></div>
+</div>
+
+<nav class="wrap stepper" id="stepper" aria-label="Étapes du devis"></nav>
+
+<div class="wrap layout">
+<main>
+
+  <!-- ============ ÉTAPE A ============ -->
+  <section class="step card on" id="step-A">
+    <div class="step-head">
+      <span class="tag">Étape A</span>
+      <h2 class="title">Qu'est-ce qu'on déménage ?</h2>
+      <p class="sub">Choisissez d'abord la prestation, puis dites si vous souhaitez faire votre inventaire détaillé.</p>
+    </div>
+    <h3 class="sec-t">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h12v8H2z"/><path d="M14 11h4.5l3.5 3.5V16H14z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/></svg>
+      Type de déménagement
+    </h3>
+    <div class="type-grid" id="typeGrid">
+      <button class="type-card" data-type="studio" data-m3="12">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+        <div class="nm">Studio / T1</div><div class="m3">environ 12 m³</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+      <button class="type-card" data-type="t2" data-m3="17">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/></svg>
+        <div class="nm">T2 / 2 pièces</div><div class="m3">environ 17 m³</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+      <button class="type-card" data-type="t3" data-m3="25">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M6 21h12"/></svg>
+        <div class="nm">T3 / 3 pièces</div><div class="m3">environ 25 m³</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+      <button class="type-card" data-type="t4" data-m3="30">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8.5 7h2M13.5 7h2M8.5 11h2M13.5 11h2M8.5 15h2M13.5 15h2"/></svg>
+        <div class="nm">T4 / 4 pièces</div><div class="m3">environ 30 m³</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+      <button class="type-card" data-type="t5" data-m3="38">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8.5 7h1.5M12.5 7H14M8.5 11h1.5M12.5 11H14M8.5 15h1.5M12.5 15H14M5 21h14M12 18v3"/></svg>
+        <div class="nm">T5 et plus</div><div class="m3">environ 38 m³</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+      <button class="type-card" data-type="maison" data-m3="48">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>
+        <div class="nm">Maison / Villa</div><div class="m3">environ 48 m³</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+      <button class="type-card" data-type="bureau" data-m3="20">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>
+        <div class="nm">Bureau / Local</div><div class="m3">environ 20 m³</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+      <button class="type-card" data-type="partiel" data-m3="6">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="7" height="7"/><rect x="13" y="10" width="7" height="7"/><rect x="8.5" y="4" width="7" height="7"/></svg>
+        <div class="nm">Quelques objets</div><div class="m3">déménagement partiel</div>
+        <span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+    </div>
+    <h3 class="sec-t" style="margin-top:20px">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+      Faire l'inventaire de vos biens ? <span class="hint">(c'est ici que l'étape B s'active)</span>
+    </h3>
+    <div class="mode-grid">
+      <button class="mode-card" id="invYes" data-mode="detail">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+        <div><b>Oui — je fais mon inventaire</b><span>Liste pièce par pièce, volume précis en m³ et un prix plus juste. Recommandé.</span></div>
+      </button>
+      <button class="mode-card" id="invNo" data-mode="standard">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7.5 12.5 9 14M10.5 9.5 12 11M13.5 6.5 15 8"/></svg>
+        <div><b>Non — estimation standard</b><span>Volume moyen basé sur le type de logement choisi ci-dessus. L'étape B devient facultative.</span></div>
+      </button>
+    </div>
+    <div class="rowbtn">
+      <span class="hint" id="aHint">Sélectionnez un type de déménagement pour continuer.</span>
+      <button class="btn btn-pri" id="aNext" disabled><span id="aNextTxt">Continuer</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ ÉTAPE B ============ -->
+  <section class="step card" id="step-B">
+    <div class="step-head">
+      <span class="tag">Étape B</span>
+      <h2 class="title">Inventaire</h2>
+      <p class="sub">Où vous faites votre inventaire : ajustez chaque article avec les boutons plus et moins, le volume se calcule automatiquement.</p>
+    </div>
+    <div class="inv-top">
+      <div class="vt">Volume estimé : <b id="invTotal">0,0 m³</b> <span class="hint" id="invCount">— 0 article</span></div>
+      <button class="btn btn-ghost sm" id="presetBtn">Préremplir selon mon logement</button>
+    </div>
+    <div id="invRooms"></div>
+    <div class="custom-add">
+      <input class="fld" id="customName" placeholder="Autre article (ex. Moto, Barbecue…)">
+      <input class="fld" id="customVol" type="text" inputmode="decimal" placeholder="Volume m³">
+      <button class="btn btn-ink" id="customAdd">Ajouter</button>
+    </div>
+    <div class="rowbtn">
+      <button class="btn btn-ghost" id="bBack">Retour</button>
+      <button class="btn btn-pri" id="bNext">Continuer vers le trajet
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ ÉTAPE C ============ -->
+  <section class="step card" id="step-C">
+    <div class="step-head">
+      <span class="tag">Étape C</span>
+      <h2 class="title">Le trajet</h2>
+      <p class="sub">Départ et arrivée dans l'un des pays de la CEDEAO (Bénin sélectionné par défaut) : la cascade pays → ville ou département → commune remplit les cartes GPS et calcule la distance routière.</p>
+    </div>
+    <div class="grid2">
+      <div class="geo-card">
+        <h3 class="sec-t">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+          Départ
+        </h3>
+        <div class="flds">
+          <label>Pays
+            <select class="fld" id="fromCountry" aria-label="Pays de départ"></select>
+          </label>
+          <label><span id="fromCityL">Ville</span>
+            <select class="fld" id="fromCity"><option value="">—</option></select>
+          </label>
+          <label id="fromCommuneW" hidden><span id="fromCommuneL">Commune</span>
+            <select class="fld" id="fromCommune"><option value="">—</option></select>
+          </label>
+          <label><span id="fromZoneL">Quartier / repère</span>
+            <input class="fld" id="fromZone" list="fromZL" placeholder="Ex. 1er Arrondissement, quartier ou village" autocomplete="off">
+            <datalist id="fromZL"></datalist>
+          </label>
+        </div>
+        <div class="map" id="fromMap"><div class="mapfallback">Carte en cours de chargement…</div></div>
+        <div class="maprow">
+          <button class="btn btn-ghost sm" id="fromGps">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            Ma position GPS
+          </button>
+          <span class="coord" id="fromCoord">Repère non défini</span>
+        </div>
+      </div>
+      <div class="geo-card">
+        <h3 class="sec-t">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+          Arrivée
+        </h3>
+        <div class="flds">
+          <label>Pays
+            <select class="fld" id="toCountry" aria-label="Pays d'arrivée"></select>
+          </label>
+          <label><span id="toCityL">Ville</span>
+            <select class="fld" id="toCity"><option value="">—</option></select>
+          </label>
+          <label id="toCommuneW" hidden><span id="toCommuneL">Commune</span>
+            <select class="fld" id="toCommune"><option value="">—</option></select>
+          </label>
+          <label><span id="toZoneL">Quartier / repère</span>
+            <input class="fld" id="toZone" list="toZL" placeholder="Ex. 1er Arrondissement, quartier ou village" autocomplete="off">
+            <datalist id="toZL"></datalist>
+          </label>
+        </div>
+        <div class="map" id="toMap"><div class="mapfallback">Carte en cours de chargement…</div></div>
+        <div class="maprow">
+          <button class="btn btn-ghost sm" id="toGps">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            Ma position GPS
+          </button>
+          <span class="coord" id="toCoord">Repère non défini</span>
+        </div>
+      </div>
+    </div>
+    <div class="route-card">
+      <h3 class="sec-t">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.8 19h8.2a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h8.2"/></svg>
+        Distance routière (OSRM)
+      </h3>
+      <div class="map tall" id="routeMap"><div class="mapfallback">La carte du trajet apparaîtra dès que le départ et l'arrivée seront définis. Astuce : déplacez les repères sur les cartes pour préciser vos adresses.</div></div>
+      <div class="routeinf">
+        <span class="bdg bdg-inf" id="routeSrc">En attente</span>
+        <b id="routeInfo">Sélectionnez le départ et l'arrivée</b>
+        <button class="btn btn-ghost sm" id="routeRefresh" hidden>Recalculer</button>
+      </div>
+    </div>
+    <div class="rowbtn">
+      <button class="btn btn-ghost" id="cBack">Retour</button>
+      <button class="btn btn-pri" id="cNext" disabled>Continuer vers les options
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ ÉTAPE D ============ -->
+  <section class="step card" id="step-D">
+    <div class="step-head">
+      <span class="tag">Étape D</span>
+      <h2 class="title">Options</h2>
+      <p class="sub">Services complémentaires : chaque option ajoute un supplément au devis. Tout est facultatif.</p>
+    </div>
+    <div class="opt-grid">
+      <div class="opt-card" id="optPack" role="checkbox" tabindex="0" aria-checked="false">
+        <span class="box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span><span class="ttl">Emballage complet</span><span class="pr">+ 900 F / m³</span><span class="ds">Cartons, papier bulle et protection de tous vos biens.</span></span>
+      </div>
+      <div class="opt-card" id="optFragile" role="checkbox" tabindex="0" aria-checked="false">
+        <span class="box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span><span class="ttl">Objets fragiles</span><span class="pr">+ 6 000 F</span><span class="ds">Vaisselle, miroirs, œuvres d'art, écrans : emballage renforcé.</span></span>
+      </div>
+      <div class="opt-card" id="optDismount" role="checkbox" tabindex="0" aria-checked="false">
+        <span class="box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span><span class="ttl">Démontage / remontage</span><span class="pr">+ 12 000 F</span><span class="ds">Lits, armoires et meubles complexes démontés puis remontés.</span></span>
+      </div>
+      <div class="opt-card" id="optLift" role="checkbox" tabindex="0" aria-checked="false">
+        <span class="box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span><span class="ttl">Monte-meuble</span><span class="pr">+ 35 000 F</span><span class="ds">Nacelle pour les gros volumes passés par la fenêtre.</span></span>
+      </div>
+      <div class="opt-card" id="optProtect" role="checkbox" tabindex="0" aria-checked="false">
+        <span class="box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span><span class="ttl">Protection sols &amp; passages</span><span class="pr">+ 5 000 F</span><span class="ds">Films et cartons de protection dans les cages d'escalier.</span></span>
+      </div>
+      <div class="opt-card" id="optStorage" role="checkbox" tabindex="0" aria-checked="false">
+        <span class="box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span><span class="ttl">Garde-meuble</span><span class="pr">+ 15 000 F / mois</span><span class="ds">Stockage sécurisé entre le départ et l'arrivée.</span>
+          <select class="fld" id="optStorageMonths"><option value="0">Pas de stockage</option><option value="1">1 mois</option><option value="2">2 mois</option><option value="3">3 mois</option><option value="4">4 mois</option><option value="5">5 mois</option><option value="6">6 mois</option></select>
+        </span>
+      </div>
+    </div>
+    <div class="rowbtn">
+      <button class="btn btn-ghost" id="dBack">Retour</button>
+      <button class="btn btn-pri" id="dNext">Continuer vers vos délais
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ ÉTAPE E ============ -->
+  <section class="step card" id="step-E">
+    <div class="step-head">
+      <span class="tag">Étape E</span>
+      <h2 class="title">Vos délais</h2>
+      <p class="sub">Date et créneau souhaités : une date très proche ou un jour de week-end influence le tarif, la flexibilité le réduit.</p>
+    </div>
+    <div class="flds">
+      <label>Date souhaitée de déménagement
+        <input class="fld" type="date" id="eDate">
+      </label>
+      <div style="margin-bottom:10px">
+        <span style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px">Créneau souhaité</span>
+        <div class="seg" id="segSlot">
+          <button data-v="matin">Matin (7h–11h)</button>
+          <button data-v="am">Après-midi (13h–17h)</button>
+          <button data-v="jour">Journée entière</button>
+        </div>
+      </div>
+      <div>
+        <span style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px">Flexibilité</span>
+        <div class="seg" id="segFlex">
+          <button data-v="fixe">Date fixe</button>
+          <button data-v="2j">± 2 jours</button>
+          <button data-v="5j">± 5 jours</button>
+          <button data-v="libre">Flexible</button>
+        </div>
+      </div>
+      <label style="margin-top:10px">Précisions d'accès (facultatif)
+        <textarea class="fld" id="eNote" rows="3" placeholder="Ex. passage étroit, digicode, objets lourds au 3e étage…"></textarea>
+      </label>
+    </div>
+    <div class="badges" id="eBadges"></div>
+    <div class="rowbtn">
+      <button class="btn btn-ghost" id="eBack">Retour</button>
+      <button class="btn btn-pri" id="eToTicket" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M13 5v14" stroke-dasharray="2 3"/></svg>
+        Voir mon ticket
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ TICKET ============ -->
+  <section class="step card" id="step-T">
+    <div class="step-head">
+      <span class="tag">Récapitulatif</span>
+      <h2 class="title">Votre ticket</h2>
+      <p class="sub">Vérifiez votre sélection, sauvegardez-la sur cet appareil, puis passez à l'étape (02) Finalisez votre demande.</p>
+    </div>
+    <div class="ticket">
+      <div class="tk-head">
+        <div>
+          <div class="tk-brand" id="tkBrand">DEC — Déménagement Express Cotonou</div>
+          <div class="tk-sub">Ticket d'estimation — non contractuel</div>
+        </div>
+        <div class="tk-refbox">
+          <div class="tk-ref" id="ticketRef">DEC-…</div>
+          <div class="tk-date" id="ticketDate"></div>
+        </div>
+      </div>
+      <div class="tk-body">
+        <div class="tk-row"><span class="k">Prestation</span><span class="v" id="tkType">—</span></div>
+        <div class="tk-row"><span class="k">Volume estimé</span><span class="v" id="tkVol">—</span></div>
+        <div class="tk-row"><span class="k">Départ</span><span class="v" id="tkFrom">—</span></div>
+        <div class="tk-row"><span class="k">Arrivée</span><span class="v" id="tkTo">—</span></div>
+        <div class="tk-row"><span class="k">Distance routière</span><span class="v" id="tkKm">—</span></div>
+        <div class="tk-row"><span class="k">Options</span><span class="v" id="tkOpts">Aucune</span></div>
+        <div class="tk-row"><span class="k">Délais</span><span class="v" id="tkWhen">—</span></div>
+        <div class="tk-cut" aria-hidden="true"></div>
+        <div class="tk-total"><span>Estimation indicative</span><span class="amt" id="tkTotal">—</span></div>
+        <div class="tk-range hint" id="tkRange"></div>
+        <ul class="warnlist" id="tkWarnings"></ul>
+      </div>
+    </div>
+    <div class="rowbtn">
+      <button class="btn btn-ink" id="saveSel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Sauvegarder ma sélection
+      </button>
+      <button class="btn btn-pri" id="tToFinal">Continuer vers (02) Finaliser
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="hint" id="saveHint">La sauvegarde conserve votre sélection sur cet appareil pour la reprendre plus tard. L'envoi WhatsApp se fait à l'étape (02), après avoir coché la case de confirmation.</div>
+  </section>
+
+  <!-- ============ ÉTAPE (02) FINALISER ============ -->
+  <section class="step card" id="step-F">
+    <div class="step-head">
+      <span class="tag">Étape 02</span>
+      <h2 class="title">Finalisez votre demande</h2>
+      <p class="sub">Accès aux deux immeubles, contact, puis envoi de la demande complète par WhatsApp au +229 01 66 35 55 09.</p>
+    </div>
+
+    <h3 class="sec-t">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8.5 7h2M13.5 7h2M8.5 11h2M13.5 11h2M8.5 15h2M13.5 15h2"/></svg>
+      Ascenseur disponible ? — un sélecteur pour le départ, un pour l'arrivée
+    </h3>
+    <div class="grid2">
+      <div class="acc-card">
+        <b>Bâtiment de départ</b>
+        <label>Étage
+          <select class="fld" id="fFloorFrom"></select>
+        </label>
+        <span style="display:block;font-size:12.5px;font-weight:700;margin-top:4px">Ascenseur disponible ?</span>
+        <div class="seg" id="segLiftFrom" role="group" aria-label="Ascenseur au départ">
+          <button data-v="oui" aria-pressed="false">Oui</button>
+          <button data-v="non" aria-pressed="false">Non</button>
+        </div>
+      </div>
+      <div class="acc-card">
+        <b>Bâtiment d'arrivée</b>
+        <label>Étage
+          <select class="fld" id="fFloorTo"></select>
+        </label>
+        <span style="display:block;font-size:12.5px;font-weight:700;margin-top:4px">Ascenseur disponible ?</span>
+        <div class="seg" id="segLiftTo" role="group" aria-label="Ascenseur à l'arrivée">
+          <button data-v="oui" aria-pressed="false">Oui</button>
+          <button data-v="non" aria-pressed="false">Non</button>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="fStairHint" style="margin-top:10px"></div>
+
+    <h3 class="sec-t" style="margin-top:20px">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+      Votre contact
+    </h3>
+    <div class="grid2">
+      <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700">Nom complet
+        <input class="fld" id="fName" placeholder="Ex. Kossi Ahouansou">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700">Téléphone (facultatif)
+        <input class="fld" id="fPhone" placeholder="01 66 35 55 09">
+      </label>
+    </div>
+    <div class="f-full f-check" id="wConsent">
+      <input id="fConsent" type="checkbox">
+        <span><span data-en="I agree that DEC uses this information only to handle my quote request, in line with its">J'accepte que DEC utilise ces informations uniquement pour traiter ma demande de devis, conformément à sa</span>
+        <a href="mentions-legales.html#donnees" data-en="data protection policy">politique de protection des données</a><span data-en="(APDP)."> (APDP).</span></span>
+        <span class="f-err" data-en="Your consent is required to send.">Votre consentement est requis pour envoyer.</span>
+    </div>
+    <label class="agree" id="agreeWrap">
+      <input type="checkbox" id="fAgree">
+      <span>Je certifie l'exactitude des informations ci-dessus et j'accepte d'être contacté(e) via WhatsApp par DEC pour ce devis.</span>
+    </label>
+
+    <button class="btn btn-wa big" id="waBtn" disabled>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+      Envoyer ma demande complète sur WhatsApp
+    </button>
+    <div class="hint" id="waNote">La case de confirmation doit être cochée pour activer ce bouton.</div>
+
+    <div class="rowbtn">
+      <button class="btn btn-ghost" id="fBack">Retour au ticket</button>
+      <span></span>
+    </div>
+  </section>
+
+</main>
+
+<aside class="aside">
+  <div class="card">
+    <h3 class="sec-t">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6"/><path d="M9 11h.01M12 11h.01M15 11h.01M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/></svg>
+      Estimation en direct
+    </h3>
+    <div id="spLines"></div>
+    <div class="sp-total-row"><span>Total indicatif</span><span class="sp-total" id="spTotal">—</span></div>
+    <div class="hint" id="spRange" style="margin-top:2px"></div>
+    <div class="hint" style="margin-top:9px">Estimation non contractuelle — le prix ferme est confirmé par DEC sur WhatsApp après vérification.</div>
+  </div>
+  <div class="card">
+    <h3 class="sec-t">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Votre progression
+    </h3>
+    <ul class="prog" id="spProg"></ul>
+  </div>
+</aside>
+</div>
+
+<div class="bb" aria-hidden="true">
+  <div class="bbstats">
+    <div><span class="st">Volume</span><span class="sv" id="bbVol">—</span></div>
+    <div><span class="st">Distance</span><span class="sv" id="bbKm">—</span></div>
+  </div>
+  <div style="text-align:right"><span class="st">Total indicatif</span><span class="sv big" id="bbTotal">—</span></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+</div>
+
+<!-- ============ PIED DE PAGE DEC ============ -->
+<footer id="siteFooter">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a aria-label="DEC — accueil" class="logo" href="index.html">
+        <span class="logo-tile"><svg class="ico" style="width:24px;height:24px" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.5S3.8 17.4 3.8 11V4.9L12 2l8.2 2.9V11c0 6.4-8.2 10.5-8.2 10.5z"/><path fill="#8C1D18" d="M12 6.5 7.5 10.2h1.4v4.3h6.2v-4.3h1.4L12 6.5z"/></svg></span>
+        <span class="logo-txt"><b>DEC<i>.</i></b><span>DÉMÉNAGEMENT EXPRESS · COTONOU</span></span>
+      </a>
+      <span class="sign script">Votre déménagement, simplement.</span>
+      <p>De Cotonou aux principales villes du Bénin et à travers la CEDEAO, DEC vous accompagne de l'emballage à la livraison.</p>
+      <div class="foot-hours" id="footHours">Lun–Sam · 7h–19h · Dim : urgences</div>
+    </div>
+    <div>
+      <h4>Contact</h4>
+      <ul>
+        <li><a id="footTel" href="tel:+2290166355509">+229 01 66 35 55 09</a></li>
+        <li><a id="footTel2" href="tel:+2290195409995">+229 01 95 40 99 95</a></li>
+        <li><a id="footMail" class="mail" href="mailto:demenagementexpresscotonou@gmail.com">demenagementexpresscotonou@gmail.com</a></li>
+        <li><a id="footAddr" href="https://maps.app.goo.gl/kM1ZKyeTqTg2Hdr96" target="_blank" rel="noopener"><span id="footAddrTxt">Ilot 292-J, Quartier Togoudo, 03 BP 1782 Jéricho, Abomey-Calavi, Bénin</span></a></li>
+        <li><a id="footWa" href="https://wa.me/2290166355509" target="_blank" rel="noopener">WhatsApp — réponse rapide</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Le site DEC</h4>
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="services.html">Services</a></li>
+        <li><a href="organiser.html">Guide de déménagement</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="#estimateur">Retour à l'estimateur</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Officiel</h4>
+      <ul>
+        <li><a href="a-propos.html">RCCM RB/ABC/22 A 40206</a></li>
+        <li><a href="a-propos.html">IFU 0201910804130</a></li>
+        <li><a href="https://www.facebook.com/demenagementexpresscotonou/" target="_blank" rel="noopener">Facebook</a></li>
+        <li><a href="https://www.tiktok.com/@demenagementexpress" target="_blank" rel="noopener">TikTok</a></li>
+        <li><a href="https://linkedin.com/company/demenagement-express-cotonou" target="_blank" rel="noopener">LinkedIn</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <div class="wrap">
+      <span id="footLegal">© 2026 DEC — Déménagement Express Cotonou · Tous droits réservés.</span>
+      <span>Estimateur de devis · <span id="footBrand">DEC — Déménagement Express Cotonou</span></span>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
