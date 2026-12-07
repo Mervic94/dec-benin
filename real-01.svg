@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Emplacement photo 01">
+  <rect width="800" height="600" fill="#F1EFE9"/>
+  <rect x="14" y="14" width="772" height="572" fill="none" stroke="#8C1D18" stroke-width="2.5" stroke-dasharray="10 8" rx="18"/>
+  <circle cx="400" cy="240" r="92" fill="#F7E9E8"/>
+  <g transform="translate(350 190)" fill="none" stroke="#8C1D18" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="28" width="88" height="62" rx="10"/>
+    <path d="M28 28 36 12h24l8 16"/>
+    <circle cx="48" cy="58" r="17"/>
+  </g>
+  <text x="400" y="390" text-anchor="middle" font-family="'Space Mono',monospace" font-size="30" font-weight="700" fill="#1C1412" letter-spacing="4">PHOTO 01 / 12</text>
+  <text x="400" y="432" text-anchor="middle" font-family="'Space Mono',monospace" font-size="14" fill="rgba(28,20,18,.45)" letter-spacing="1">Emplacement — remplacer par votre photo</text>
+</svg>

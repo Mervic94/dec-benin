@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="Emplacement vidéo 02">
+  <rect width="1280" height="720" fill="#1C1412"/>
+  <rect x="14" y="14" width="1252" height="692" fill="none" stroke="#E9A70C" stroke-width="2.5" stroke-dasharray="10 8" rx="18"/>
+  <text x="640" y="330" text-anchor="middle" font-family="'Space Mono',monospace" font-size="34" font-weight="700" fill="#FFFFFF" letter-spacing="5">VIDÉO 02 / 4</text>
+  <text x="640" y="378" text-anchor="middle" font-family="'Archivo',sans-serif" font-size="26" font-weight="600" fill="#E9A70C">Emballage &amp; calage en action</text>
+  <text x="640" y="430" text-anchor="middle" font-family="'Space Mono',monospace" font-size="16" fill="rgba(255,255,255,.45)" letter-spacing="1">Emplacement — ajouter votre vraie vidéo (.mp4)</text>
+</svg>

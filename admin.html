@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#8C1D18">
+<meta name="robots" content="noindex">
+<title>Administration — Support DEC | Déménagement Express Cotonou</title>
+<meta name="description" content="Backoffice support DEC : demandes d'estimation, programmation des visites techniques, envoi des devis (messagerie + e-mail), clients et réglages.">
+<link rel="canonical" href="https://www.dec-benin.com/admin.html">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script>document.documentElement.classList.replace('no-js','js');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Archivo:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=6">
+<script src="assets/js/config.js"></script>
+</head>
+<body data-page="admin" data-title-fr="Administration — Support DEC | Déménagement Express Cotonou">
+
+<div class="progress" id="progressBar" aria-hidden="true"></div>
+
+<!-- Sprite d'icônes -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></symbol>
+  <symbol id="ic-truck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="13.5" height="11.5" rx="1.5"/><path d="M14.5 8.5h4.2l3.8 4v3h-8z"/><circle cx="5.6" cy="18.2" r="2.1"/><circle cx="17.6" cy="18.2" r="2.1"/></g></symbol>
+  <symbol id="ic-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="ic-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21s7.5-3.7 7.5-9.4V5.2L12 2.5 4.5 5.2v6.4C4.5 17.3 12 21 12 21z"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+  <symbol id="ic-clip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></g></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 5-6"/></g></symbol>
+  <symbol id="ic-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></symbol>
+  <symbol id="ic-box" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></g></symbol>
+  <symbol id="ic-fb" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></symbol>
+  <symbol id="ic-tiktok" viewBox="0 0 24 24"><path fill="currentColor" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.77.12V9.77a5.76 5.76 0 0 0-.77-.05 5.66 5.66 0 1 0 5.66 5.66V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3a4.28 4.28 0 0 1-3.22-1.48z"/></symbol>
+  <symbol id="ic-in" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4V8h4v2"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></g></symbol>
+  <symbol id="ic-arr" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="ic-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></g></symbol>
+  <symbol id="ic-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></g></symbol>
+  <symbol id="ic-route" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></g></symbol>
+</svg>
+
+<header class="site-head" id="siteHeader"></header>
+
+<main id="main">
+  <div class="bo-top">
+    <div class="wrap">
+      <p class="bo-hi"><small data-en="Support back-office — Déménagement Express Cotonou">Backoffice support — Déménagement Express Cotonou</small><span id="hiName">…</span></p>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="bo-shell">
+      <nav class="bo-nav" aria-label="Navigation du backoffice support">
+        <a href="#" data-view="home" class="on"><svg class="ico"><use href="#ic-shield"/></svg><span data-en="Dashboard">Tableau de bord</span></a>
+        <a href="#" data-view="demandes" id="navDemandes"><svg class="ico"><use href="#ic-clip"/></svg><span data-en="Requests">Demandes</span> <span class="tr-unread" id="newBadge" hidden>0</span></a>
+        <a href="#" data-view="messagerie"><svg class="ico"><use href="#ic-wa"/></svg><span data-en="Messaging">Messagerie</span> <span class="tr-unread" id="unreadBadge" hidden>0</span></a>
+        <a href="#" data-view="clients"><svg class="ico"><use href="#ic-users"/></svg><span data-en="Clients">Clients</span></a>
+        <a href="#" data-view="reglages"><svg class="ico"><use href="#ic-check"/></svg><span data-en="Settings">Réglages</span></a>
+        <div class="bo-out"><a href="#" id="btnLogout"><svg class="ico"><use href="#ic-arr"/></svg><span data-en="Sign out">Déconnexion</span></a></div>
+      </nav>
+
+      <div class="bo-main">
+
+        <!-- TABLEAU DE BORD -->
+        <section class="bo-view" id="view-home">
+          <div class="bo-stats" id="homeStats"></div>
+          <div class="bo-card">
+            <h2 data-en="Upcoming technical visits">Visites techniques à venir</h2>
+            <p class="bo-sub" data-en="Requests with a scheduled visit — after each visit, send the firm quote.">Demandes avec visite programmée — après chaque visite, envoyez le devis ferme.</p>
+            <div id="homeVisits"></div>
+          </div>
+          <div class="bo-card">
+            <h2 data-en="Latest requests">Dernières demandes</h2>
+            <p class="bo-sub" data-en="New requests waiting for a visit to be scheduled.">Nouvelles demandes en attente de programmation de visite.</p>
+            <div id="homeRecent"></div>
+          </div>
+        </section>
+
+        <!-- DEMANDES -->
+        <section class="bo-view" id="view-demandes" hidden>
+          <div class="bo-card">
+            <h2 data-en="Estimation requests">Demandes d'estimation</h2>
+            <p class="bo-sub" data-en="Full workflow per request: received → visit scheduled → visit done → quote sent (messaging + email) → accepted.">Parcours complet par demande : reçue → visite programmée → visite effectuée → devis envoyé (messagerie + e-mail) → accepté.</p>
+            <div class="f-field" style="max-width:280px;margin-bottom:14px">
+              <label for="fStatus" data-en="Filter by status">Filtrer par statut</label>
+              <select id="fStatus">
+                <option value="" data-en="All statuses">Tous les statuts</option>
+              </select>
+            </div>
+            <div class="bo-scroll">
+              <table class="bo-table" id="reqTable">
+                <thead><tr>
+                  <th>Réf.</th><th data-en="Client">Client</th><th data-en="Route">Trajet</th>
+                  <th data-en="Volume">Volume</th><th data-en="Wanted date">Date souh.</th>
+                  <th data-en="Status">Statut</th><th></th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="bo-card" id="reqDetail" hidden></div>
+        </section>
+
+        <!-- MESSAGERIE -->
+        <section class="bo-view" id="view-messagerie" hidden>
+          <div class="bo-card">
+            <h2 data-en="Client messaging">Messagerie clients</h2>
+            <p class="bo-sub" data-en="One thread per request — your quotes and visit notices arrive here for the client.">Un fil par demande — vos devis et convocations arrivent ici pour le client.</p>
+            <div class="bo-threads" id="threadList"></div>
+            <div id="threadBox" style="margin-top:16px"></div>
+          </div>
+        </section>
+
+        <!-- CLIENTS -->
+        <section class="bo-view" id="view-clients" hidden>
+          <div class="bo-card">
+            <h2 data-en="Registered clients">Clients inscrits</h2>
+            <p class="bo-sub" data-en="Accounts created on the site, with their requests.">Comptes créés sur le site, avec leurs demandes.</p>
+            <div class="bo-scroll">
+              <table class="bo-table" id="clientTable">
+                <thead><tr>
+                  <th data-en="Name">Nom</th><th data-en="Email">E-mail</th>
+                  <th data-en="Phone">Téléphone</th><th data-en="Joined">Inscrit le</th>
+                  <th data-en="Requests">Demandes</th><th></th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="bo-card" id="clientDetail" hidden></div>
+        </section>
+
+        <!-- RÉGLAGES -->
+        <section class="bo-view" id="view-reglages" hidden>
+          <div class="bo-card">
+            <h2 data-en="My password">Mon mot de passe</h2>
+            <p class="bo-sub" data-en="Change the demo admin password before going live.">Changez le mot de passe admin de démonstration avant la mise en service.</p>
+            <form id="formPass" novalidate>
+              <div class="f-grid" style="grid-template-columns:1fr 1fr;display:grid;gap:14px">
+                <div class="f-field" id="wPfOld">
+                  <label for="pfOld" data-en="Current password">Mot de passe actuel</label>
+                  <input id="pfOld" type="password" autocomplete="current-password">
+                  <span class="f-err" data-en="Incorrect password.">Mot de passe incorrect.</span>
+                </div>
+                <div class="f-field" id="wPfNew">
+                  <label for="pfNew" data-en="New password (6 characters min.)">Nouveau mot de passe (6 caractères min.)</label>
+                  <input id="pfNew" type="password" autocomplete="new-password">
+                  <span class="f-err" data-en="6 characters minimum.">6 caractères minimum.</span>
+                </div>
+              </div>
+              <div class="bo-actions" style="margin-top:14px">
+                <button class="btn btn-ghost" type="submit" data-en="Update password">Mettre à jour le mot de passe</button>
+              </div>
+            </form>
+            <div class="bo-ok" id="pwOk" hidden style="margin-top:12px" data-en="Password updated.">Mot de passe mis à jour.</div>
+          </div>
+          <div class="bo-card">
+            <h2 data-en="Data (demo)">Données (démonstration)</h2>
+            <p class="bo-sub" data-en="Everything is stored locally in this browser (localStorage). Export a backup or reset the demo.">Tout est stocké localement dans ce navigateur (localStorage). Exportez une sauvegarde ou réinitialisez la démo.</p>
+            <div class="bo-actions">
+              <button class="bo-btn" type="button" id="btnExport"><svg class="ico"><use href="#ic-clip"/></svg><span data-en="Export JSON backup">Exporter la sauvegarde JSON</span></button>
+              <button class="bo-btn ghost" type="button" id="btnPurge"><svg class="ico"><use href="#ic-clock"/></svg><span data-en="Reset demo data">Réinitialiser les données de démo</span></button>
+            </div>
+            <div class="bo-ok" id="rgOk" hidden style="margin-top:12px"></div>
+          </div>
+          <div class="bo-card">
+            <h2 data-en="Production (reminder)">Production (rappel)</h2>
+            <p style="font-size:14px;color:var(--ink-soft);line-height:1.65">
+              Cette interface fonctionne en local, sans serveur : parfaite pour la démonstration et la vente du site.
+              Avant exploitation réelle, brancher un backend (Netlify Functions + base de données + envoi d'e-mails)
+              pour que comptes, demandes et devis soient partagés entre tous les appareils — voir LISEZ-MOI.md §7.
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<!-- Barre mobile en dur -->
+<div class="mbar">
+  <a class="m-call" href="tel:+2290166355509"><svg class="ico" style="width:17px;height:17px"><use href="#ic-phone"/></svg><span data-en="Call">Appeler</span></a>
+  <a class="m-wa" data-wa-generic target="_blank" rel="noopener" href="#"><svg class="ico" style="width:19px;height:19px"><use href="#ic-wa"/></svg>WhatsApp</a>
+</div>
+
+<script src="assets/js/main.js?v=4" defer></script>
+<script src="assets/js/store.js?v=3" defer></script>
+<script src="assets/js/admin.js?v=3" defer></script>
+</body>
+</html>
