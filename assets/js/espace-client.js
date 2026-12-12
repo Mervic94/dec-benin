@@ -60,7 +60,8 @@ function boot(){
     function badge(r){
       const st = S.STATUS[r.status] || {fr:r.status, en:r.status};
       const cls = { 'recue':'s-recue','visite':'s-visite','visite-faite':'s-visite-faite',
-                    'devis-envoye':'s-devis','devis-accepte':'s-accepte','annulee':'s-annulee' }[r.status];
+                    'devis-envoye':'s-devis','devis-accepte':'s-accepte','termine':'s-accepte',
+                    'annulee':'s-annulee' }[r.status];
       return '<span class="bo-badge '+cls+'">'+esc(L()==='en'?st.en:st.fr)+'</span>';
     }
     function timeline(r){
@@ -319,6 +320,162 @@ function boot(){
       }).join('');
       if(openThread) renderThread(openThread);
     }
+    /* ---------- Avis client (après déménagement terminé) ----------
+       Quand la demande est au statut « termine », la messagerie
+       propose UNE SEULE FOIS de laisser un avis public. Oui →
+       formulaire (note 1–5 + prénom/initiale + texte ≤ 400 car +
+       consentement) → POST /api/avis (publication automatique sur
+       la page Réalisations). Sans backend disponible → repli
+       WhatsApp pré-rempli, DEC publie l'avis à réception. Non →
+       on ne repropose jamais.                                        */
+    function starsHtml(note){
+      let h = '';
+      for(let i=1;i<=5;i++){
+        h += '<button type="button" data-note="'+i+'" aria-label="'+i+'/5" style="background:none;border:0;cursor:pointer;font-size:27px;line-height:1;padding:2px 3px;color:'+(i<=note?'var(--gold)':'#D8CCC2')+'">★</button>';
+      }
+      return h;
+    }
+    function avisBlock(r){
+      if(r.status !== 'termine') return '';
+      const t = L()==='en';
+      if(r.avisStatut === 'refuse') return '';
+      if(r.avisStatut === 'donne'){
+        return '<div class="bo-ok" style="margin:14px 0"><b>'+(t?'Thank you for your review!':'Merci pour votre avis !')+'</b> '+
+          (t?'You can read it on our Realisations page.':'Vous pourrez le relire sur notre page Réalisations.')+
+          ' <a href="realisations.html#avis" style="font-weight:700">'+(t?'Open the reviews':'Ouvrir les avis')+' →</a></div>';
+      }
+      return '<div id="avisCard" style="background:var(--gold-soft);border:1.5px dashed var(--gold);border-radius:14px;padding:16px 18px;margin:14px 0">'+
+        '<b>'+(t?'Your move is completed — one last favour?':'Votre déménagement est terminé — un dernier service ?')+'</b>'+
+        '<p style="font-size:14px;margin:6px 0 12px">'+(t?
+          'Would you like to leave a public review? It appears on our Realisations page and reassures future clients. First name + initial only — never your phone number.':
+          'Souhaitez-vous laisser un avis public ? Il apparaît sur notre page Réalisations et rassure les futurs clients. Prénom + initiale uniquement — jamais votre numéro de téléphone.')+'</p>'+
+        '<div class="bo-actions" style="margin:0">'+
+          '<button class="btn btn-solid" type="button" id="avisYes">'+(t?'Yes, I leave a review':'Oui, je laisse un avis')+'</button>'+
+          '<button class="bo-btn" type="button" id="avisNo">'+(t?'No, thanks':'Non merci')+'</button>'+
+        '</div></div>';
+    }
+    function avisForm(r){
+      const t = L()==='en';
+      return '<div id="avisForm" style="background:var(--gold-soft);border:1.5px dashed var(--gold);border-radius:14px;padding:16px 18px;margin:14px 0">'+
+        '<b>'+(t?'Your review of DEC':'Votre avis sur DEC')+'</b>'+
+        '<div style="margin:10px 0 2px" id="avisStars">'+starsHtml(0)+'</div>'+
+        '<div class="f-field" style="margin-top:10px"><label for="avisNom">'+(t?'Name shown (first name + initial)':'Nom affiché (prénom + initiale)')+' *</label>'+
+        '<input id="avisNom" maxlength="60" value="'+esc(user.name)+'" placeholder="'+(t?'Ex. Aïcha K.':'Ex. Aïcha K.')+'"></div>'+
+        '<div class="f-field" style="margin-top:10px"><label for="avisTexte">'+(t?'Your review':'Votre avis')+' *</label>'+
+        '<textarea id="avisTexte" maxlength="400" style="min-height:96px" placeholder="'+(t?'What went well? Teams, packing, timings… (30–400 characters)':'Qu\'est-ce qui s\'est bien passé ? Équipe, emballage, délais… (30 à 400 caractères)')+'"></textarea>'+
+        '<span id="avisCount" style="font-size:12px;color:var(--ink-soft)">0 / 400</span></div>'+
+        '<div class="f-field" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px">'+
+        '<input type="checkbox" id="avisConsent" style="margin-top:3px">'+
+        '<span>'+(t?'I authorise DEC to publish this review (first name + initial only, no contact details).':'J\'autorise DEC à publier cet avis (prénom + initiale uniquement, sans coordonnées).')+'</span></label></div>'+
+        '<div class="bo-actions" style="margin-top:12px">'+
+          '<button class="btn btn-solid" type="button" id="avisSend">'+(t?'Publish my review':'Publier mon avis')+'</button>'+
+          '<button class="bo-btn" type="button" id="avisCancel">'+(t?'Cancel':'Annuler')+'</button>'+
+        '</div>'+
+        '<div id="avisMsg" class="bo-ko" style="margin-top:10px" hidden></div>'+
+        '</div>';
+    }
+    function wireAvis(r){
+      const card = document.getElementById('avisCard');
+      if(card){
+        card.querySelector('#avisYes').addEventListener('click', function(){
+          const box = document.getElementById('avisCard');
+          box.outerHTML = avisForm(r);
+          wireAvisForm(r);
+        });
+        card.querySelector('#avisNo').addEventListener('click', function(){
+          S.setAvis(r.id, 'refuse');
+          if(window.DEC && DEC.toast) DEC.toast(
+            L()==='en'?'All set':'C\'est noté',
+            L()==='en'?'No problem — thank you for trusting DEC.':'Aucun problème — merci d\'avoir fait confiance à DEC.');
+          renderThread(r.id);
+        });
+        return;
+      }
+      const form = document.getElementById('avisForm');
+      if(form) wireAvisForm(r);
+    }
+    function wireAvisForm(r){
+      const t = L()==='en';
+      let note = 0;
+      const stars = document.getElementById('avisStars');
+      const txt   = document.getElementById('avisTexte');
+      const count = document.getElementById('avisCount');
+      stars.addEventListener('click', function(e){
+        const b = e.target.closest('[data-note]');
+        if(!b) return;
+        note = Number(b.dataset.note);
+        stars.innerHTML = starsHtml(note);
+      });
+      txt.addEventListener('input', function(){ count.textContent = txt.value.length + ' / 400'; });
+      document.getElementById('avisCancel').addEventListener('click', function(){
+        document.getElementById('avisForm').outerHTML = avisBlock(r);
+        wireAvis(r);
+      });
+      document.getElementById('avisSend').addEventListener('click', async function(){
+        const nom     = document.getElementById('avisNom').value.trim();
+        const texte   = txt.value.trim();
+        const consent = document.getElementById('avisConsent').checked;
+        const msg     = document.getElementById('avisMsg');
+        const bad = function(m){
+          msg.textContent = m; msg.hidden = false;
+        };
+        if(!note)            return bad(t?'Choose a rating from 1 to 5 stars.':'Choisissez une note de 1 à 5 étoiles.');
+        if(nom.length < 2)   return bad(t?'Enter the name to display (first name + initial).':'Indiquez le nom à afficher (prénom + initiale).');
+        if(/\d{6,}/.test(nom)) return bad(t?'Please do not include phone numbers.':'N\'incluez pas de numéro de téléphone, s\'il vous plaît.');
+        if(texte.length < 30)  return bad(t?'Your review is a bit short — 30 characters minimum.':'Votre avis est un peu court — 30 caractères minimum.');
+        if(texte.length > 400) return bad(t?'400 characters maximum.':'400 caractères maximum.');
+        if(!consent)           return bad(t?'Please tick the publication consent box.':'Cochez la case de consentement à la publication.');
+        msg.hidden = true;
+        const btn = document.getElementById('avisSend');
+        btn.disabled = true;
+        /* Publication automatique via l'API DEC (backend Vercel).
+           Le ticket (référence) doit y être au statut « termine ». */
+        try{
+          const ctrl = new AbortController();
+          const to = setTimeout(function(){ ctrl.abort(); }, 8000);
+          const res = await fetch('api/avis', {
+            method:'POST',
+            headers:{ 'Content-Type':'application/json' },
+            body: JSON.stringify({ ticketRef:r.ref, nom:nom, note:note, texte:texte }),
+            signal: ctrl.signal
+          });
+          clearTimeout(to);
+          const j = await res.json().catch(function(){ return {}; });
+          if(res.ok && j.success){
+            S.setAvis(r.id, 'donne', { via:'api', note:note });
+            document.getElementById('avisForm').outerHTML = avisBlock(r);
+            wireAvis(r);
+            return;
+          }
+          /* Rejet métier (ex. ticket introuvable côté API) → repli WhatsApp */
+          throw new Error((j && j.error) || 'api');
+        }catch(e){
+          /* Mode dégradé (backend absent ou indisponible) : WhatsApp
+             pré-rempli — DEC publie l'avis dès réception. */
+          const WA = (window.DEC_CONFIG && window.DEC_CONFIG.contact && window.DEC_CONFIG.contact.whatsapp) || '2290166355509';
+          const waTxt = (t
+            ? 'Hello DEC, here is my review of the move '+r.ref+' :'
+            : 'Bonjour DEC, voici mon avis sur le déménagement '+r.ref+' :')+
+            '\n'+nom+' — '+'★'.repeat(note)+'\n'+texte;
+          const okgo = await S.confirmDialog({
+            tone: 'primary',
+            title: t ? 'Send via WhatsApp?' : 'Envoyer via WhatsApp ?',
+            message: t
+              ? 'Automatic publication is temporarily unavailable. Your review can be sent pre-filled on WhatsApp — DEC will publish it upon receipt.'
+              : 'La publication automatique est momentanément indisponible. Votre avis peut être envoyé pré-rempli sur WhatsApp — DEC le publiera dès réception.',
+            okLabel:     t ? 'Open WhatsApp' : 'Ouvrir WhatsApp',
+            cancelLabel: t ? 'Try again later' : 'Réessayer plus tard'
+          });
+          btn.disabled = false;
+          if(okgo){
+            window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(waTxt), '_blank', 'noopener');
+            S.setAvis(r.id, 'donne', { via:'whatsapp', note:note });
+            document.getElementById('avisForm').outerHTML = avisBlock(r);
+            wireAvis(r);
+          }
+        }
+      });
+    }
     function renderThread(id){
       const r = S.getRequest(id);
       if(!r) return;
@@ -331,6 +488,7 @@ function boot(){
           const who = m.from==='support' ? 'support' : 'client';
           return '<div class="msg '+who+'">'+esc(m.text)+'<time>'+S.fmtDateTime(m.at)+'</time></div>';
         }).join('')+'</div>'+
+        avisBlock(r)+
         '<div class="msg-input"><textarea id="msgText" placeholder="'+(L()==='en'?'Write to DEC support…':'Écrire au support DEC…')+'" aria-label="Message"></textarea>'+
         '<button class="btn btn-solid" type="button" id="msgSend">'+(L()==='en'?'Send':'Envoyer')+'</button></div>';
       const sc = document.getElementById('threadMsgs');
@@ -341,6 +499,7 @@ function boot(){
         S.sendMessage(id, 'client', ta.value);
         renderThread(id); renderThreads();
       });
+      wireAvis(r);
     }
     document.getElementById('threadList').addEventListener('click', function(e){
       const btn = e.target.closest('[data-thread]');
