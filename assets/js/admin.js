@@ -7,7 +7,7 @@
        → envoyer le devis (messagerie client + e-mail) → accepté.
    - Messagerie : un fil par demande, réponse en tant que DEC.
    - Clients : comptes inscrits et leurs demandes.
-   - Réglages : mot de passe, export JSON, réinitialisation démo.
+   - Réglages : mot de passe, export JSON, réinitialisation des données locales.
    Dépend de assets/js/store.js (DEC_STORE).
    ============================================================ */
 (function(){
@@ -40,6 +40,7 @@ function boot(){
       if(view === 'demandes') renderTable();
       if(view === 'messagerie') renderThreads();
       if(view === 'clients') renderClients();
+      if(view === 'avis') renderAvisView();
       window.scrollTo({top:0, behavior:'auto'});
     }
     navs.forEach(function(a){
@@ -53,7 +54,8 @@ function boot(){
     function badge(st){
       const s = S.STATUS[st] || {fr:st, en:st};
       const cls = { 'recue':'s-recue','visite':'s-visite','visite-faite':'s-visite-faite',
-                    'devis-envoye':'s-devis','devis-accepte':'s-accepte','annulee':'s-annulee' }[st];
+                    'devis-envoye':'s-devis','devis-accepte':'s-accepte','termine':'s-accepte',
+                    'annulee':'s-annulee' }[st];
       return '<span class="bo-badge '+cls+'">'+esc(L()==='en'?s.en:s.fr)+'</span>';
     }
     function timeline(st){
@@ -227,6 +229,22 @@ function boot(){
         h += '<div class="bo-ok" style="margin-top:14px"><b>'+(t?'Quote accepted!':'Devis accepté !')+'</b> '+
           (t?'Call the client to confirm the slot and the 30% booking payment.':'Appelez le client pour confirmer le créneau et l\'acompte de 30 %.')+
           '<br>'+(u ? esc(u.phone||u.email||'') : '')+'</div>';
+        /* Le déménagement est réalisé ? Passer la demande à « terminé » :
+           le client est notifié et son espace lui proposera de laisser un avis. */
+        h += '<div class="bo-actions" style="margin-top:14px">'+
+          '<button class="bo-btn primary" type="button" data-act="mark-done">'+
+          (t?'Mark the move as completed':'Marquer le déménagement terminé')+'</button></div>'+
+          '<p style="font-size:12.5px;color:var(--ink-soft);margin-top:6px">'+
+          (t?'Click once the move is done: the client is notified and invited to leave a public review.':'À cliquer une fois le déménagement réalisé : le client est notifié et invité à laisser un avis public.')+'</p>';
+      }
+      if(r.status === 'termine'){
+        h += '<div class="bo-ok" style="margin-top:14px"><b>'+(t?'Move completed':'Déménagement terminé')+'</b> — '+
+          (t?'The client was invited to leave a review from their space (shown on the Realisations page).':'Le client a été invité à laisser un avis depuis son espace (affiché sur la page Réalisations).')+'</div>';
+        if(r.avisStatut === 'donne'){
+          h += '<div class="bo-ok" style="margin-top:10px">'+(t?'Review received via the client space.':'Avis transmis depuis l\'espace client.')+(r.avisData && r.avisData.via === 'whatsapp' ? ' '+(t?'(sent via WhatsApp — publish it manually if needed)':'(envoyé via WhatsApp — à publier manuellement le cas échéant)') : '')+'</div>';
+        } else if(r.avisStatut === 'refuse'){
+          h += '<div style="font-size:13px;color:var(--ink-soft);margin-top:8px">'+(t?'The client declined to leave a review.':'Le client a décliné la proposition d\'avis.')+'</div>';
+        }
       }
       if(r.status === 'annulee'){
         h += '<div class="bo-ko" style="margin-top:14px">'+(t?'This request is cancelled.':'Cette demande est annulée.')+'</div>';
@@ -326,8 +344,143 @@ function boot(){
       box.hidden = false;
     }
 
+    /* ---------- Avis publics (API backend Vercel) ----------
+       Lecture publique (GET api/avis) : fonctionne dès que le
+       backend répond. Modération (retirer un avis) et export CSV :
+       session admin API requise (POST api/admin/login) — le
+       compte peut être différent de la session admin locale.
+       Tout avis retiré est ARCHIVÉ côté API (origine 'moderation')
+       puis reste dans l'export CSV : rien n'est perdu.            */
+    let pendingAvisDelete = null;
+    function renderAvisView(){
+      const t = L()==='en';
+      const loginBox = document.getElementById('avisApiLogin');
+      const panel    = document.getElementById('avisApiPanel');
+      const list     = document.getElementById('avisApiList');
+      list.innerHTML = '<div class="bo-empty">'+(t?'Connecting to the DEC API…':'Connexion à l\'API DEC…')+'</div>';
+      fetch('api/avis?limit=50')
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){
+          if(!j || !j.success) throw new Error('no-api');
+          panel.hidden = false;
+          renderAvisList(j.items || []);
+        })
+        .catch(function(){
+          panel.hidden = true;
+          loginBox.hidden = true;
+          list.innerHTML = '<div class="bo-empty">'+(t
+            ? 'DEC API unreachable — reviews are shown from the static reserve until the Vercel backend is deployed (see its README) and this page is served from the same domain.'
+            : 'API DEC injoignable — les avis s\'affichent depuis la réserve statique tant que le backend Vercel n\'est pas déployé (voir son README) et que cette page n\'est pas servie depuis le même domaine.')+'</div>';
+        });
+    }
+    function renderAvisList(items){
+      const t = L()==='en';
+      const list = document.getElementById('avisApiList');
+      if(!items.length){
+        list.innerHTML = '<div class="bo-empty">'+(t?'No review yet — they appear here as soon as clients submit them.':'Aucun avis pour le moment — ils apparaîtront ici dès que des clients en laisseront.')+'</div>';
+        return;
+      }
+      list.innerHTML = items.map(function(a){
+        const stars = a.note
+          ? '<span style="color:var(--gold);letter-spacing:2px;font-size:15px" aria-label="'+a.note+'/5">'+'★'.repeat(a.note)+'</span>'
+          : '<span style="color:var(--ink-soft);font-size:12.5px">'+(t?'no rating':'sans note')+'</span>';
+        return '<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)">'+
+          '<div style="flex:1"><b>'+esc(a.nom||'')+'</b> '+stars+
+          '<span style="color:var(--ink-soft);font-size:12.5px"> · '+esc(a.date_label||'')+(a.place?' · '+esc(a.place):'')+'</span>'+
+          '<div style="font-size:14px;margin-top:4px">'+esc(a.texte||'')+'</div></div>'+
+          '<button class="bo-btn danger" type="button" data-avis-del="'+a.id+'">'+(t?'Remove':'Retirer')+'</button></div>';
+      }).join('');
+    }
+    function avisLogin(email, pass, then){
+      const t = L()==='en';
+      const err = document.getElementById('avLoginErr');
+      err.hidden = true;
+      fetch('api/admin/login', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ email:email, password:pass })
+      }).then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+        .then(function(res){
+          if(res.ok && res.j && res.j.success){
+            document.getElementById('avisApiLogin').hidden = true;
+            toast(t?'Connected':'Connecté', t?'You can moderate public reviews.':'Vous pouvez modérer les avis publics.');
+            then();
+          } else {
+            err.textContent = (res.j && res.j.error) || (t?'Login failed.':'Connexion impossible.');
+            err.hidden = false;
+          }
+        })
+        .catch(function(){
+          err.textContent = t?'API unreachable.':'API injoignable.';
+          err.hidden = false;
+        });
+    }
+    function avisRemove(id, btn){
+      const t = L()==='en';
+      btn.disabled = true;
+      fetch('api/avis/'+id, { method:'DELETE' })
+        .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+        .then(function(res){
+          if(res.ok && res.j && res.j.success){
+            toast(t?'Review archived':'Avis archivé', t?'The review was moved to the CSV archive.':'L\'avis a été déplacé dans l\'archive CSV.');
+            const row = btn.closest('div[style]');
+            if(row && row.parentElement) row.remove();
+            return;
+          }
+          if(res.ok === false && (res.j.status === 401 || res.j.error)){
+            /* 401 : session API requise → afficher le formulaire de connexion */
+            pendingAvisDelete = id;
+            document.getElementById('avisApiLogin').hidden = false;
+            document.getElementById('avEmail').focus();
+          }
+          btn.disabled = false;
+        })
+        .catch(function(){ btn.disabled = false; });
+    }
+    function avisExport(link){
+      const t = L()==='en';
+      fetch('api/avis/export')
+        .then(function(r){
+          const type = r.headers.get('content-type') || '';
+          if(!r.ok || type.indexOf('text/csv') < 0){
+            /* Non authentifié (401 JSON) → demander la connexion API */
+            document.getElementById('avisApiLogin').hidden = false;
+            document.getElementById('avEmail').focus();
+            return null;
+          }
+          return r.blob().then(function(b){
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b);
+            a.download = 'avis-dec.csv';
+            document.body.appendChild(a); a.click(); a.remove();
+          });
+        })
+        .catch(function(){});
+    }
+    document.getElementById('avLoginBtn').addEventListener('click', function(){
+      const email = document.getElementById('avEmail').value.trim();
+      const pass  = document.getElementById('avPass').value;
+      if(!email || !pass) return;
+      avisLogin(email, pass, function(){
+        const id = pendingAvisDelete; pendingAvisDelete = null;
+        if(id){
+          const btn = document.querySelector('[data-avis-del="'+id+'"]');
+          if(btn) avisRemove(id, btn);
+          else renderAvisView();
+        } else {
+          renderAvisView();
+        }
+      });
+    });
+    document.getElementById('avRefresh').addEventListener('click', function(){ renderAvisView(); });
+    document.getElementById('avExport').addEventListener('click', function(e){
+      e.preventDefault(); avisExport(e.currentTarget);
+    });
+
     /* ---------- Actions (délégation globale) ---------- */
     document.querySelector('.bo-main').addEventListener('click', async function(e){
+      const avisDel = e.target.closest('[data-avis-del]');
+      if(avisDel){ avisRemove(avisDel.dataset.avisDel, avisDel); return; }
       const openReq = e.target.closest('[data-open-req]');
       if(openReq){
         selectedReq = openReq.dataset.openReq;
@@ -361,6 +514,29 @@ function boot(){
         toast(L()==='en'?'Visit completed':'Visite effectuée',
           L()==='en'?'You can now send the firm quote.':'Vous pouvez maintenant envoyer le devis ferme.');
         renderTable(); renderDetail(selectedReq); renderHome();
+        return;
+      }
+      if(kind === 'mark-done'){
+        /* Dernière étape : le déménagement est réalisé. Le client
+           reçoit un message et son espace lui propose de laisser un avis. */
+        S.confirmDialog({
+          tone: 'primary',
+          title: L()==='en' ? 'Mark this move as completed?' : 'Marquer ce déménagement comme terminé ?',
+          message: L()==='en'
+            ? 'The client receives a completion message and their client space will invite them to leave a public review.'
+            : 'Le client reçoit un message de fin et son espace client lui proposera de laisser un avis public.',
+          okLabel:     L()==='en' ? 'Yes, completed' : 'Oui, terminé',
+          cancelLabel: L()==='en' ? 'Not yet'       : 'Pas encore'
+        }).then(function(okay){
+          if(!okay) return;
+          S.setStatus(selectedReq, 'termine',
+            L()==='en'
+              ? 'The move is completed. Thank you for your trust — you can now leave a review of DEC from this conversation.'
+              : 'Le déménagement est terminé. Merci pour votre confiance — vous pouvez maintenant laisser un avis sur DEC depuis cette conversation.');
+          toast(L()==='en'?'Move completed':'Déménagement terminé',
+            L()==='en'?'The client is invited to leave a review.':'Le client est invité à laisser un avis.');
+          renderTable(); renderDetail(selectedReq); renderHome();
+        });
         return;
       }
       if(kind === 'mail-visit'){
@@ -432,15 +608,15 @@ function boot(){
     document.getElementById('btnPurge').addEventListener('click', function(){
       S.confirmDialog({
         tone: 'danger',
-        title: L()==='en' ? 'Reset ALL demo data?' : 'Réinitialiser TOUTES les données de démo ?',
+        title: L()==='en' ? 'Permanently delete ALL local data?' : 'Effacer définitivement les données locales ?',
         message: L()==='en'
-          ? 'All accounts and requests will be wiped and recreated empty. You will be signed out.'
-          : 'Tous les comptes et demandes seront effacés puis recréés à zéro. Vous serez déconnecté.',
-        okLabel:     L()==='en' ? 'Yes, reset' : 'Oui, réinitialiser',
+          ? 'All data in THIS browser will be permanently deleted: accounts, requests, messages and your session. The admin back-office will need to be reactivated with the activation code. This cannot be undone.'
+          : 'Toutes les données de CE navigateur seront définitivement supprimées : comptes, demandes, messages et votre session. Le backoffice devra être réactivé avec le code d’activation. Action irréversible.',
+        okLabel:     L()==='en' ? 'Yes, delete everything' : 'Oui, tout effacer',
         cancelLabel: L()==='en' ? 'Back' : 'Retour'
       }).then(function(okay){
         if(!okay) return;
-        S.purgeAll().then(function(){ location.replace('connexion.html'); });
+        S.purgeAll().then(function(){ location.replace('connexion.html#activation'); });
       });
     });
 
@@ -456,7 +632,7 @@ function boot(){
 
     /* Vue initiale */
     const h = location.hash.replace('#','');
-    show(['demandes','messagerie','clients','reglages'].indexOf(h) >= 0 ? h : 'home');
+    show(['demandes','messagerie','clients','avis','reglages'].indexOf(h) >= 0 ? h : 'home');
   };
 
   if(S.ready()) start();
