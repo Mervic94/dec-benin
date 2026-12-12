@@ -1,610 +1,832 @@
 /* ============================================================
-   DEC — main.js v2.2 (finale)
-   Injecte : header (8 liens + CTA), menu mobile complet (11 entrées),
-   footer 4 colonnes, barre mobile dur, bouton retour en haut.
-   LOGO AUTOMATIQUE partout : assets/images/logo.png remplace
-   l'écusson dès que le fichier existe, sinon SVG fidèle au logo
-   DEC (camion + maison) s'affiche.
-   Infos officielles : siège Ilot 292-J Togoudo (Abomey-Calavi)
-   + 2ᵉ téléphone 01 95 40 99 95 dans le footer.
-   i18n FR/EN complet. Dépend de assets/js/config.js (chargé avant).
+   DEC — estimator.js v7 (parcours « Accueil → Devis → Espace client »)
+
+   DEUX MODES, selon la page :
+   · LITE — index.html (#devis) : le formulaire ne demande QUE
+     le départ et l'arrivée. Le CTA principal envoie le visiteur
+     COMPLÉTER SON ESTIMATION SUR LA PAGE DEVIS (inventaire
+     détaillé, options, délais) : sessionStorage « dec-route »
+     transporte les valeurs brutes + la référence DEC-…, et
+     « dec-draft » reste écrit pour l'espace client (suivi).
+   · COMPLET — devis.html : A/ logement · B/ trajet (+ carte
+     via dec-map.js) · B-2 inventaire détaillé (inventory.js) ·
+     C/ options · D/ délais.
+     - Si « dec-route » existe : B/ est PRÉREMPLIE automatiquement,
+       la référence du ticket est reprise à l'identique, un
+       bandeau de confirmation s'affiche et la carte géocode.
+     - Le volume du ticket vient de l'inventaire (B-2) ;
+       la distance vient de la carte (prioritaire), sinon de
+       la table indicative (config.js).
+
+   Événements publiés : dec:route-change, dec:housing.
+   Événements écoutés : dec:route-km (carte), dec:inventory-change.
    ============================================================ */
-window.DEC = (function(){
+(function(){
 'use strict';
-
-/* ---------- Configuration (config.js + garde-fous) ---------- */
-const CFG = window.DEC_CONFIG || {};
-const _c = CFG.contact || {};
-const WA      = _c.whatsapp     || "2290166355509";
-const TEL     = _c.phoneTel     || "+2290166355509";
-const TEL_LBL = _c.phoneDisplay || "+229 01 66 35 55 09";
-const TEL2    = _c.phone2Tel    || "";
-const TEL2_LBL= _c.phone2Display|| "";
-const EMAIL   = _c.email        || "demenagementexpresscotonou@gmail.com";
-const ADDRESS = _c.address      || "";
-const SOC     = _c.social       || {};
-
-const waLink = function(txt){ return "https://wa.me/"+WA+"?text="+encodeURIComponent(txt); };
-
-/* ---------- Navigation : 8 entrées + Checklist en mobile ---------- */
-const NAV = [
-  { id:"accueil",     href:"index.html",       fr:"Accueil",      en:"Home" },
-  { id:"services",    href:"services.html",    fr:"Services",     en:"Services" },
-  { id:"devis",       href:"devis.html",       fr:"Devis",        en:"Quote" },
-  { id:"realisations",href:"realisations.html",fr:"Réalisations", en:"Our work" },
-  { id:"apropos",     href:"a-propos.html",    fr:"À propos",     en:"About" },
-  { id:"guide",       href:"organiser.html",   fr:"Guide",        en:"Guide" },
-  { id:"faq",         href:"faq.html",         fr:"FAQ",          en:"FAQ" },
-  { id:"contact",     href:"contact.html",     fr:"Contact",      en:"Contact" }
-];
-const MOBILE_EXTRA = [
-  { id:"checklist", href:"checklist.html", fr:"Checklist", en:"Checklist" }
-];
-
-/* ---------- Langue FR/EN ---------- */
-let LANG = localStorage.getItem('dec-lang') || 'fr';
-const listeners = [];
-const onLangChange = function(fn){ listeners.push(fn); };
-const page = document.body.dataset.page || "";
-
-const T = {
-  fr:{
-    tag:"DÉMÉNAGEMENT EXPRESS · COTONOU",
-    title:"DEC — Déménagement Express Cotonou | Devis gratuit sur WhatsApp",
-    ctaHead:"Estimer mon déménagement",
-    gen:"Bonjour DEC,\nJe souhaite obtenir un devis pour mon déménagement.",
-    call:"Appeler",
-    foot:{
-      blurb:"Déménagement Express Cotonou — accompagnement humain de l'emballage à la livraison, à Cotonou, au Bénin et au-delà.",
-      sign:"Votre sérénité, notre priorité.",
-      svc:"Services", res:"Ressources", contact:"Contact",
-      f1:"Déménagement résidentiel", f2:"Déménagement professionnel",
-      f3:"Emballage & manutention", f4:"Interurbain & international",
-      r1:"Devis gratuit", r2:"Checklist de déménagement", r3:"Guide pratique", r4:"FAQ", r5:"Assurance déménagement",
-      wa:"WhatsApp", maps:"Nous trouver sur Google Maps",
-      hours:"Lun–Sam · 7h–19h · Dim : urgences",
-      rights:"Déménagement Express Cotonou. Tous droits réservés.",
-      legal:"Mentions légales", data:"Données personnelles", cookies:"Cookies"
-    },
-    cc:{
-      t:"Transparence sur vos données",
-      p:"Ce site n'utilise aucun traceur publicitaire. Seules vos préférences (langue, progression de checklist) sont conservées sur votre appareil, jamais transmises. Détails :",
-      p2:".", ok:"Compris"
-    },
-    svx:"EXPRESS 24/48H", svf:"FLEX ≤ 7 J", d1:"J+1 · ", d7:"J+7 · ", none:"aucune",
-    incl:"route incluse dans l'estimation",
-    rkm:function(n){return "+ "+n.toLocaleString('fr-FR')+" F de distance";},
-    fxm:function(n){return "+ "+n.toLocaleString('fr-FR')+" F de formalités";}, join:" · ",
-    panels:{
-      res:"Bonjour DEC,\nJe souhaite obtenir un devis pour un déménagement résidentiel.\nRéférence : ",
-      com:"Bonjour DEC,\nJe souhaite planifier un déménagement d'entreprise ou de commerce.\nRéférence : ",
-      intl:"Bonjour DEC,\nJe prépare un déménagement international.\nRéférence : "
-    },
-    copyT:"Devis copié !", copyM:"Collez-le dans WhatsApp ou vos notes.", copyFail:"Copie impossible — sélectionnez le texte manuellement."
-  },
-  en:{
-    tag:"EXPRESS MOVING · COTONOU",
-    title:"DEC — Express Moving Cotonou | Free quote on WhatsApp",
-    ctaHead:"Estimate my move",
-    gen:"Hello DEC,\nI would like a quote for my move.",
-    call:"Call",
-    foot:{
-      blurb:"Déménagement Express Cotonou — human support from packing to delivery, in Cotonou, Benin and beyond.",
-      sign:"Your peace of mind, our priority.",
-      svc:"Services", res:"Resources", contact:"Contact",
-      f1:"Residential moving", f2:"Office & commercial moving",
-      f3:"Packing & handling", f4:"Inter-city & international",
-      r1:"Free quote", r2:"Moving checklist", r3:"Practical guide", r4:"FAQ", r5:"Moving insurance",
-      wa:"WhatsApp", maps:"Find us on Google Maps",
-      hours:"Mon–Sat · 7am–7pm · Sun: emergencies",
-      rights:"Déménagement Express Cotonou. All rights reserved.",
-      legal:"Legal notice", data:"Personal data", cookies:"Cookies"
-    },
-    cc:{
-      t:"Transparency about your data",
-      p:"This site uses no advertising trackers. Only your preferences (language, checklist progress) stay on your device, never transmitted. Details:",
-      p2:".", ok:"Got it"
-    },
-    svx:"EXPRESS 24/48H", svf:"FLEX ≤ 7 DAYS", d1:"D+1 · ", d7:"D+7 · ", none:"none",
-    incl:"distance included in the estimate",
-    rkm:function(n){return "+ "+n.toLocaleString('en-US')+" F distance fee";},
-    fxm:function(n){return "+ "+n.toLocaleString('en-US')+" F customs handling";}, join:" · ",
-    panels:{
-      res:"Hello DEC,\nI would like a quote for a RESIDENTIAL move.\nReference: ",
-      com:"Hello DEC,\nI need to plan an OFFICE / SHOP relocation.\nReference: ",
-      intl:"Hello DEC,\nI am preparing an INTERNATIONAL move.\nReference: "
-    },
-    copyT:"Quote copied!", copyM:"Paste it into WhatsApp or your notes.", copyFail:"Copy failed — please select the text manually."
-  }
-};
-const S = function(){ return T[LANG]; };
-const i18nNodes = [];
-
-/* ---------- Icônes ---------- */
-const IC = {
-  wa:   '<svg class="ico" style="width:17px;height:17px" aria-hidden="true"><use href="#ic-wa"/></svg>',
-  phone:'<svg class="ico" style="width:15px;height:15px" aria-hidden="true"><use href="#ic-phone"/></svg>',
-  fb:   '<svg class="ico" aria-hidden="true"><use href="#ic-fb"/></svg>',
-  tt:   '<svg class="ico" aria-hidden="true"><use href="#ic-tiktok"/></svg>',
-  li:   '<svg class="ico" aria-hidden="true"><use href="#ic-in"/></svg>',
-  up:   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
-};
-const SHIELD = '<svg class="ico" style="width:24px;height:24px" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.5S3.8 17.4 3.8 11V4.9L12 2l8.2 2.9V11c0 6.4-8.2 10.5-8.2 10.5z"/><path fill="#8C1D18" d="M12 6.5 7.5 10.2h1.4v4.3h6.2v-4.3h1.4L12 6.5z"/></svg>';
-
-/* ============================================================
-   LOGO DEC — SVG fidèle (camion + maison). Remplacé partout
-   par assets/images/logo.png dès que le fichier existe.
-   ============================================================ */
-const LOGO_SVG =
-'<svg viewBox="0 0 64 64" style="width:100%;height:100%" aria-hidden="true">'
-+'<rect x="1" y="1" width="62" height="62" rx="12" fill="#F7F5F0" stroke="#8C1D18" stroke-width="2.5"/>'
-+'<rect x="34" y="17" width="18" height="13" fill="#FFF6E3" stroke="#8C1D18" stroke-width="2"/>'
-+'<path d="M31 18 43 9 55 18" fill="none" stroke="#8C1D18" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
-+'<rect x="42" y="20" width="6" height="8" fill="#E9A70C"/>'
-+'<path d="M8 38 v-8 h9 q2.5 0 4 2 l4.5 6 z" fill="#C8102E"/>'
-+'<rect x="11" y="33" width="7" height="4" rx="1" fill="#BFE3F2"/>'
-+'<rect x="8" y="37.5" width="48" height="11" rx="2.5" fill="#C8102E"/>'
-+'<rect x="54" y="40" width="2.5" height="4" rx="1" fill="#E9A70C"/>'
-+'<circle cx="19" cy="50.5" r="5.5" fill="#1C1412"/><circle cx="45" cy="50.5" r="5.5" fill="#1C1412"/>'
-+'<circle cx="19" cy="50.5" r="2.2" fill="#F7F5F0"/><circle cx="45" cy="50.5" r="2.2" fill="#F7F5F0"/>'
-+'</svg>';
-
-function applyLogo(){
-  document.querySelectorAll('.logo-tile').forEach(function(t){
-    if(t.dataset.logoDone) return;
-    t.dataset.logoDone = '1';
-    t.style.background = '#F7F5F0';
-    t.style.padding = '3px';
-    t.innerHTML = LOGO_SVG;
-    /* Le vrai logo prend le relais dès que le fichier existe */
-    const probe = new Image();
-    probe.onload = function(){
-      t.innerHTML = '';
-      const im = document.createElement('img');
-      im.src = 'assets/images/logo.png';
-      im.alt = 'DEC — Déménagement Express Cotonou';
-      im.style.cssText = 'height:100%;width:100%;object-fit:contain';
-      t.appendChild(im);
-    };
-    probe.src = 'assets/images/logo.png';
-  });
-}
-
-/* ============================================================
-   HEADER — injecté une seule fois (skip si déjà en dur)
-   ============================================================ */
-function injectHeader(){
-  const host = document.getElementById('siteHeader');
-  if(!host || host.innerHTML.trim()) return;
-  host.className = 'site-head';
-  let nav = '';
-  NAV.forEach(function(n){
-    nav += '<a href="'+n.href+'"'+(page===n.id?' class="on"':'')+' data-en="'+n.en+'">'+n.fr+'</a>';
-  });
-  host.innerHTML =
-  '<div class="wrap head-in">'+
-    '<a class="logo" href="index.html" aria-label="DEC — accueil">'+
-      '<span class="logo-tile">'+SHIELD+'</span>'+
-      '<span class="logo-txt"><b>DEC<i>.</i></b><span data-en="'+T.en.tag+'">'+T.fr.tag+'</span></span>'+
-    '</a>'+
-    '<nav class="main-nav" aria-label="Navigation principale">'+nav+'</nav>'+
-    '<div class="head-right">'+
-      '<a class="head-tel" href="tel:'+TEL+'">'+TEL_LBL+'</a>'+
-      '<button class="lang-btn" id="langBtn" aria-label="Switch language / Changer de langue">'+(LANG==='en'?'FR':'EN')+'</button>'+
-      '<span class="head-account" id="headAccount" aria-live="polite"></span>'+
-      '<a class="btn btn-solid btn-head" href="devis.html" data-en="'+T.en.ctaHead+'">'+T.fr.ctaHead+'</a>'+
-      '<a class="btn btn-wa btn-head" data-wa-generic target="_blank" rel="noopener" href="'+waLink(T[LANG].gen)+'" aria-label="WhatsApp">'+IC.wa+'</a>'+
-      '<button class="burger" id="burger" aria-label="Ouvrir le menu" aria-expanded="false"><i></i><i></i></button>'+
-    '</div>'+
-  '</div>';
-}
-
-/* ============================================================
-   MENU MOBILE — 8 pages + Checklist + Appeler + WhatsApp
-   ============================================================ */
-function injectMobileNav(){
-  let host = document.getElementById('mobileNav');
-  if(!host){
-    host = document.createElement('nav');
-    host.id = 'mobileNav'; host.className = 'mobile-nav';
-    host.setAttribute('aria-label','Menu mobile');
-    document.body.prepend(host);
-  }
-  const all = NAV.concat(MOBILE_EXTRA);
-  let h = '';
-  all.forEach(function(m,i){
-    h += '<a href="'+m.href+'"><small>'+String(i+1).padStart(2,'0')+'</small><span data-en="'+m.en+'">'+m.fr+'</span></a>';
-  });
-  h += '<a href="tel:'+TEL+'"><small>'+String(all.length+1).padStart(2,'0')+'</small><span data-en="'+T.en.call+'">'+T.fr.call+'</span></a>';
-  h += '<a data-wa-generic target="_blank" rel="noopener" href="'+waLink(S().gen)+'"><small>'+String(all.length+2).padStart(2,'0')+'</small>WhatsApp</a>';
-  /* Espace client / connexion — contenu actualisé par store.js (renderAuthUI).
-     Pas de data-en ici : la bascule FR/EN est gérée par store.js. */
-  h += '<a href="connexion.html" id="mnavAccount"><small>'+String(all.length+3).padStart(2,'0')+'</small><span>Connexion</span></a>';
-  host.innerHTML = h;
-}
-
-/* ============================================================
-   FOOTER — 4 colonnes + maillage complet + infos officielles
-   ============================================================ */
-function injectFooter(){
-  const host = document.getElementById('siteFooter');
-  if(!host || host.innerHTML.trim()) return;
-  const f = S().foot;
-  const blurbEn = "Déménagement Express Cotonou — human support from packing to delivery, in Cotonou, Benin and beyond.";
-  const signEn  = "Your peace of mind, our priority.";
-  const hoursEn = "Mon–Sat · 7am–7pm · Sun: emergencies";
-  const rightsEn= "Déménagement Express Cotonou. All rights reserved.";
-  const svc =
-    '<li><a href="index.html#services" data-en="Residential moving">Déménagement résidentiel</a></li>'+
-    '<li><a href="index.html#services" data-en="Commercial moving">Déménagement professionnel</a></li>'+
-    '<li><a href="services.html#emballage" data-en="Packing &amp; handling">Emballage &amp; manutention</a></li>'+
-    '<li><a href="services.html#international" data-en="Inter-city &amp; international">Interurbain &amp; international</a></li>';
-  const res =
-    '<li><a href="devis.html" data-en="Free quote">Devis gratuit</a></li>'+
-    '<li><a href="checklist.html" data-en="Moving checklist">Checklist de déménagement</a></li>'+
-    '<li><a href="organiser.html" data-en="Practical guide">Guide pratique</a></li>'+
-    '<li><a href="faq.html" data-en="FAQ">FAQ</a></li>'+
-    '<li><a href="assurance.html" data-en="Moving insurance">Assurance déménagement</a></li>';
-  host.innerHTML =
-  '<div class="wrap foot-grid">'+
-    '<div class="foot-brand">'+
-      '<span class="logo" style="pointer-events:none">'+
-        '<span class="logo-tile">'+SHIELD+'</span>'+
-        '<span class="logo-txt" style="color:#fff"><b style="font-family:var(--disp)">DEC<i style="font-style:normal;color:var(--gold)">.</i></b>'+
-        '<span style="color:rgba(255,255,255,.6)" data-en="'+T.en.tag+'">'+T.fr.tag+'</span></span></span>'+
-      '<p data-en="'+blurbEn+'">'+f.blurb+'</p>'+
-      '<span class="sign" data-en="'+signEn+'">'+f.sign+'</span>'+
-      '<div class="socials">'+
-        (SOC.facebook?'<a href="'+SOC.facebook+'" target="_blank" rel="noopener" aria-label="Facebook DEC">'+IC.fb+'</a>':'')+
-        (SOC.tiktok?'<a href="'+SOC.tiktok+'" target="_blank" rel="noopener" aria-label="TikTok DEC">'+IC.tt+'</a>':'')+
-        (SOC.linkedin?'<a href="'+SOC.linkedin+'" target="_blank" rel="noopener" aria-label="LinkedIn DEC">'+IC.li+'</a>':'')+
-        '<a data-wa-generic target="_blank" rel="noopener" href="'+waLink(S().gen)+'" aria-label="WhatsApp DEC">'+IC.wa+'</a>'+
-      '</div>'+
-      '<p class="foot-hours" data-en="'+hoursEn+'">'+f.hours+'</p>'+
-    '</div>'+
-    '<div><h4 data-en="Services">'+f.svc+'</h4><ul>'+svc+'</ul></div>'+
-    '<div><h4 data-en="Resources">'+f.res+'</h4><ul>'+res+'</ul></div>'+
-    '<div><h4 data-en="Contact">'+f.contact+'</h4><ul>'+
-      '<li><a href="tel:'+TEL+'">'+TEL_LBL+'</a></li>'+
-      (TEL2?'<li><a href="tel:'+TEL2+'">'+TEL2_LBL+'</a></li>':'')+
-      '<li><a class="mail" href="mailto:'+EMAIL+'">'+EMAIL+'</a></li>'+
-      (ADDRESS?'<li><a href="'+(SOC.maps||'#')+'" target="_blank" rel="noopener">📍 '+ADDRESS+'</a></li>':'')+
-      '<li><a data-wa-generic target="_blank" rel="noopener" href="'+waLink(S().gen)+'" data-en="Direct WhatsApp">'+f.wa+'</a></li>'+
-    '</ul></div>'+
-  '</div>'+
-  '<div class="wordmark" aria-hidden="true">DEC<i>®</i></div>'+
-  '<div class="foot-bottom"><div class="wrap">'+
-    '<span>© <span id="an"></span> DEC — <span data-en="'+rightsEn+'">'+f.rights+'</span></span>'+
-    '<span><a href="mentions-legales.html" data-en="Legal notice">'+f.legal+'</a> · '+
-    '<a href="mentions-legales.html#donnees" data-en="Personal data">'+f.data+'</a> · '+
-    '<a href="politique-cookies.html" data-en="Cookies">'+f.cookies+'</a></span>'+
-  '</div></div>';
-  const an = document.getElementById('an');
-  if(an) an.textContent = new Date().getFullYear();
-}
-
-/* ============================================================
-   BARRE MOBILE — liens directs
-   ============================================================ */
-function ensureMbar(){
-  let mb = document.querySelector('.mbar');
-  if(!mb){
-    mb = document.createElement('div');
-    mb.className = 'mbar';
-    mb.innerHTML = '<a class="m-call" href="tel:'+TEL+'">'+IC.phone+'<span data-en="Call">Appeler</span></a>'+
-                   '<a class="m-wa" data-wa-generic target="_blank" rel="noopener" href="'+waLink(S().gen)+'">'+IC.wa+'WhatsApp</a>';
-    document.body.appendChild(mb);
-  }else{
-    const c = mb.querySelector('.m-call'); if(c) c.href = 'tel:'+TEL;
-    const w = mb.querySelector('.m-wa');   if(w) w.href = waLink(S().gen);
-  }
-}
-
-/* ============================================================
-   LIENS CONTACT / WHATSAPP
-   ============================================================ */
-function applyContact(){
-  document.querySelectorAll('[data-tel]').forEach(function(a){ a.href = 'tel:'+TEL; });
-  document.querySelectorAll('[data-tel-text]').forEach(function(s){ s.textContent = TEL_LBL; });
-  applyWaLinks();
-}
-function applyWaLinks(){
-  document.querySelectorAll('[data-wa-generic]').forEach(function(a){
-    if(!a.dataset.waSet) a.href = waLink(S().gen);
-  });
-  Object.keys(S().panels || {}).forEach(function(k){
-    document.querySelectorAll('[data-wa-panel="'+k+'"]').forEach(function(a){
-      a.href = waLink(S().panels[k] + (a.dataset.ref || ''));
-    });
-  });
-}
-
-/* ============================================================
-   I18N — capture + bascule de tout élément [data-en]
-   ============================================================ */
-function snapshot(){
-  i18nNodes.length = 0;
-  document.querySelectorAll('[data-en]').forEach(function(el){
-    i18nNodes.push({el:el, fr:el.innerHTML, en:el.getAttribute('data-en')});
-  });
-}
-function setLang(lang){
-  LANG = lang;
-  localStorage.setItem('dec-lang', lang);
-  i18nNodes.forEach(function(n){ n.el.innerHTML = (lang==='en') ? n.en : n.fr; });
-  document.documentElement.lang = lang;
-  document.title = (lang==='en') ? T.en.title : (document.body.dataset.titleFr || T.fr.title);
-  const b = document.getElementById('langBtn');
-  if(b) b.textContent = (lang==='en') ? 'FR' : 'EN';
-  ensureMbar(); applyWaLinks();
-  listeners.forEach(function(fn){ fn(); });
-}
-
-/* ============================================================
-   OUTILS
-   ============================================================ */
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function toast(title,msg){
-  let box = document.getElementById('toasts');
-  if(!box){
-    box = document.createElement('div');
-    box.id = 'toasts'; box.setAttribute('aria-live','polite');
-    document.body.appendChild(box);
-  }
-  const t = document.createElement('div');
-  t.className = 'toast';
-  t.innerHTML = '<span class="t-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="square"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span><span><b>'+title+'</b><p>'+msg+'</p></span>';
-  box.appendChild(t);
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ t.classList.add('show'); }); });
-  setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); },450); },4200);
-}
-
-/* ============================================================
-   BANDEAU CONSENTEMENT
-   ============================================================ */
-function initConsent(){
-  if(localStorage.getItem('dec-consent')) return;
-  const c = S().cc;
-  const el = document.createElement('aside');
-  el.className = 'cc';
-  el.setAttribute('role','region');
-  el.setAttribute('aria-label', c.t);
-  el.innerHTML = '<b>'+c.t+'</b><p>'+c.p+' <a href="politique-cookies.html">'+(LANG==='en'?'cookie policy':'politique cookies')+'</a>'+c.p2+'</p>'+
-    '<div class="cc-row"><button class="btn btn-solid" type="button" data-cc-ok>'+c.ok+'</button></div>';
-  document.body.appendChild(el);
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('show'); }); });
-  el.querySelector('[data-cc-ok]').addEventListener('click',function(){
-    localStorage.setItem('dec-consent','ok');
-    el.classList.remove('show');
-    setTimeout(function(){ el.remove(); },500);
-  });
-}
-
-/* ============================================================
-   INITIALISATION
-   ============================================================ */
 function boot(){
-  if(document.body.dataset.decBooted) return;
-  document.body.dataset.decBooted = '1';
-  injectHeader();
-  injectMobileNav();
-  injectFooter();
-  ensureMbar();
-  applyLogo();       /* logo DEC dans tous les emplacements */
-  applyContact();
+  const D   = window.DEC;
+  const CFG = window.DEC_CONFIG || {};
+  const P   = (D && D.pricing) || CFG.pricing || {};
+  const form = document.getElementById('quoteForm');
+  if(!form) return;
 
-  const tape = document.getElementById('tapeTrack');
-  if(tape && !tape.dataset.dup){ tape.dataset.dup = '1'; tape.innerHTML += tape.innerHTML; }
-  snapshot();
+  const errs = CFG.validatePricing ? CFG.validatePricing(P) : [];
+  if(errs.length) console.warn('[DEC estimator] Config à corriger :', errs);
 
-  if(LANG === 'en'){
-    i18nNodes.forEach(function(n){ n.el.innerHTML = n.en; });
-    document.documentElement.lang = 'en';
-    document.title = T.en.title;
-    const b0 = document.getElementById('langBtn');
-    if(b0) b0.textContent = 'FR';
-    applyWaLinks();
-  }
+  const $ = function(id){ return document.getElementById(id); };
+  const isEn = function(){ return (D && D.LANG && D.LANG()) === 'en'; };
+  const loc  = function(){ return isEn() ? 'en-US' : 'fr-FR'; };
+  const esc  = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); };
+  const cmp  = function(a,b){ return a.localeCompare(b,'fr'); };
 
-  const lb = document.getElementById('langBtn');
-  if(lb) lb.addEventListener('click',function(){ setLang(LANG==='fr'?'en':'fr'); });
-
-  const burger = document.getElementById('burger');
-  const mnav = document.getElementById('mobileNav');
-  const closeMenu = function(){
-    const b = document.getElementById('burger');
-    if(b){ b.classList.remove('open'); b.setAttribute('aria-expanded','false'); }
-    if(mnav) mnav.classList.remove('open');
-    document.body.style.overflow = '';
-  };
-  if(burger && mnav){
-    burger.addEventListener('click',function(){
-      const open = burger.classList.toggle('open');
-      mnav.classList.toggle('open', open);
-      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-      document.body.style.overflow = open ? 'hidden' : '';
-    });
-    mnav.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',closeMenu); });
-  }
-
-  document.addEventListener('click',function(e){
-    const a = e.target.closest('a[href^="index.html#"]');
-    if(a && (location.pathname.endsWith('index.html') || location.pathname === '/' || location.pathname.endsWith('/'))){
-      e.preventDefault();
-      const el = document.getElementById(a.getAttribute('href').split('#')[1]);
-      if(el) el.scrollIntoView({behavior: reduced ? 'auto' : 'smooth'});
+  /* ============ DRAFT ENTRANT (index → devis) ============ */
+  let routeDraft = null;
+  try{
+    const raw = sessionStorage.getItem('dec-route');
+    if(raw){
+      const d = JSON.parse(raw);
+      if(d && d.ref && d.From && d.To) routeDraft = d;
     }
-  });
+  }catch(e){}
+  const REF = (routeDraft && routeDraft.ref) || ((D && D.generateRef) ? D.generateRef() : 'DEC-' + Date.now());
+  const lblRef = $('lblRef'), refEcho = $('refEcho');
+  if(lblRef) lblRef.textContent = REF;
+  if(refEcho) refEcho.textContent = REF;
 
-  const io = new IntersectionObserver(function(es){
-    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
-  },{threshold:.12, rootMargin:'0px 0px -36px 0px'});
-  document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
-  window.addEventListener('load',function(){
-    document.querySelectorAll('.rv.load').forEach(function(el){ el.classList.add('in'); });
-  });
+  (function(){ const bc = $('barcode'); if(!bc) return;
+    let h=''; for(let i=0;i<44;i++){ const w=[1.5,1.5,2.5,4][Math.floor(Math.random()*4)];
+      h += '<i style="width:'+w+'px;margin-right:'+(1+Math.random()*2.2)+'px"></i>'; } bc.innerHTML=h; })();
 
-  const pbar = document.getElementById('progressBar');
-  const totop = document.createElement('button');
-  totop.type = 'button';
-  totop.className = 'totop';
-  totop.setAttribute('aria-label','Retour en haut / Back to top');
-  totop.innerHTML = IC.up;
-  document.body.appendChild(totop);
-  totop.addEventListener('click',function(){ window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'}); });
-  let pend = false;
-  window.addEventListener('scroll',function(){
-    if(pend) return; pend = true;
-    requestAnimationFrame(function(){
-      const h = document.documentElement, y = h.scrollTop;
-      if(pbar) pbar.style.width = (y/(h.scrollHeight - h.clientHeight || 1)*100)+'%';
-      totop.classList.toggle('show', y > 600);
-      pend = false;
-    });
-  },{passive:true});
+  /* ============ DONNÉES DE LOCALISATION ============ */
+  const BENIN = window.DEC_BENIN_LOCS || {};
+  const GEO   = window.DEC_GEO   || { order:[], countries:{} };
+  const COUNTRIES = ['Bénin'].concat((GEO.order||[]).filter(function(c){ return c !== 'Bénin'; }));
 
-  function animCount(el){
-    const target = +el.dataset.count;
-    if(reduced){ el.textContent = target.toLocaleString(); return; }
-    const t0 = performance.now(), D = 1600;
-    (function s(n){
-      const k = Math.min((n-t0)/D,1), e = 1-Math.pow(1-k,3);
-      el.textContent = Math.round(target*e).toLocaleString(LANG==='en'?'en-US':'fr-FR');
-      if(k<1) requestAnimationFrame(s);
-    })(t0);
+  /* Distances indicatives (config.js) : commune/ville → km depuis Cotonou */
+  const KM = {};
+  (P.benin||[]).forEach(function(dep){ (dep.communes||[]).forEach(function(c){
+    if(typeof c.km === 'number') KM[c.name] = c.km; }); });
+  (P.international||[]).forEach(function(c){
+    if(typeof c.km === 'number') KM[c.name] = c.km; });
+
+  /* ============ CASCADE D'UN CÔTÉ (départ ou arrivée) ============ */
+  const sides = {};
+  function wireSide(prefix){
+    const cSel = $('q'+prefix+'C'), vSel = $('q'+prefix),
+          aSel = $('q'+prefix+'Arr'), qSel = $('q'+prefix+'Q'),
+          rInp = $('q'+prefix+'Ref');
+    if(!cSel || !vSel || !aSel || !qSel) return;
+    const side = { c:cSel, v:vSel, a:aSel, q:qSel, r:rInp };
+    sides[prefix] = side;
+
+    cSel.innerHTML = COUNTRIES.map(function(c){
+      return '<option'+(c==='Bénin'?' selected':'')+'>'+esc(c)+'</option>';
+    }).join('');
+
+    const helpL2 = function(){ return isEn() ? (side.isBenin ? 'Arrondissement (optional)' : 'Commune (optional)') : (side.isBenin ? 'Arrondissement (optionnel)' : 'Commune (optionnelle)'); };
+    const helpQ  = function(){ return isEn() ? 'Quarter (optional)' : 'Quartier (optionnel)'; };
+    const helpPick = function(what){ return isEn() ? '— select '+what+' first —' : '— choisissez d\'abord '+what+' —'; };
+
+    function country(){ return cSel.value || 'Bénin'; }
+
+    function fillCommunes(){
+      side.isBenin = country() === 'Bénin';
+      if(side.isBenin){
+        const byDep = {};
+        Object.keys(BENIN).forEach(function(name){
+          const dep = (BENIN[name] && BENIN[name].d) || '—';
+          (byDep[dep] = byDep[dep] || []).push(name);
+        });
+        vSel.innerHTML = Object.keys(byDep).sort(cmp).map(function(dep){
+          return '<optgroup label="'+esc(dep)+'">' +
+            byDep[dep].sort(cmp).map(function(n){ return '<option>'+esc(n)+'</option>'; }).join('') +
+            '</optgroup>';
+        }).join('');
+      }else{
+        const co = GEO.countries[country()] || { cities: [] };
+        vSel.innerHTML = (co.cities||[]).map(function(city){
+          return '<option>'+esc(city.name)+'</option>';
+        }).join('') || '<option>—</option>';
+      }
+      fillL2();
+    }
+    function fillL2(){
+      qSel.innerHTML = '';
+      qSel.disabled = true; qSel.style.opacity = .5;
+      if(side.isBenin){
+        const com = BENIN[vSel.value];
+        const arrs = com && com.a ? Object.keys(com.a).sort(cmp) : [];
+        if(!arrs.length){
+          aSel.innerHTML = '<option value="">'+(isEn()?'No arrondissement listed':'Aucun arrondissement répertorié')+'</option>';
+          aSel.disabled = true; aSel.style.opacity = .5;
+          return;
+        }
+        aSel.disabled = false; aSel.style.opacity = 1;
+        aSel.innerHTML = '<option value="">'+helpL2()+'</option>' +
+          arrs.map(function(a){ return '<option>'+esc(a)+'</option>'; }).join('');
+      }else{
+        const co = GEO.countries[country()] || {};
+        const city = (co.cities||[]).filter(function(x){ return x.name === vSel.value; })[0] || {};
+        const coms = city.communes || [];
+        if(!coms.length){
+          aSel.innerHTML = '<option value="">'+(isEn()?'No commune listed':'Aucune commune répertoriée')+'</option>';
+          aSel.disabled = true; aSel.style.opacity = .5;
+          return;
+        }
+        aSel.disabled = false; aSel.style.opacity = 1;
+        aSel.innerHTML = '<option value="">'+helpL2()+'</option>' +
+          coms.map(function(m){ return '<option>'+esc(m.name)+'</option>'; }).join('');
+      }
+      fillQ();
+    }
+    function fillQ(){
+      let qs = [];
+      if(side.isBenin){
+        const com = BENIN[vSel.value];
+        if(com && com.a && aSel.value) qs = com.a[aSel.value] || [];
+      }else{
+        const co = GEO.countries[country()] || {};
+        const city = (co.cities||[]).filter(function(x){ return x.name === vSel.value; })[0] || {};
+        const com = (city.communes||[]).filter(function(x){ return x.name === aSel.value; })[0] || {};
+        qs = com.quartiers || [];
+      }
+      if(!qs.length){
+        const need = side.isBenin
+          ? (isEn() ? 'an arrondissement' : 'un arrondissement')
+          : (isEn() ? 'a commune' : 'une commune');
+        qSel.innerHTML = '<option value="">'+(aSel.value ? helpQ() : helpPick(need))+'</option>';
+        qSel.disabled = true; qSel.style.opacity = .5;
+        return;
+      }
+      qSel.disabled = false; qSel.style.opacity = 1;
+      qSel.innerHTML = '<option value="">'+helpQ()+'</option>' +
+        qs.slice().sort(cmp).map(function(q){ return '<option>'+esc(q)+'</option>'; }).join('');
+    }
+
+    /* Point d'entrée unique des listeners de cascade : en LITE
+       l'étiquette est pilotée par updateLite, sinon par updateQuote. */
+    function refresh(){ if(LITE) updateLite(); else updateQuote(); }
+    cSel.addEventListener('change', function(){ fillCommunes(); refresh(); });
+    vSel.addEventListener('change', function(){ fillL2(); refresh(); });
+    aSel.addEventListener('change', function(){ fillQ(); refresh(); });
+    qSel.addEventListener('change', refresh);
+    if(rInp) rInp.addEventListener('change', refresh);
+
+    fillCommunes();
+    return side;
   }
-  const ioC = new IntersectionObserver(function(es){
-    es.forEach(function(e){ if(e.isIntersecting){ animCount(e.target); ioC.unobserve(e.target); } });
-  },{threshold:.5});
-  document.querySelectorAll('.cnt').forEach(function(el){ ioC.observe(el); });
 
-  const route = document.getElementById('routeLine');
-  const paint = document.getElementById('routePaint');
-  const truck = document.getElementById('truckG');
-  if(route && paint && truck){
-    const L = route.getTotalLength();
-    if(reduced){
-      const p = route.getPointAtLength(L*0.72);
-      truck.setAttribute('transform','translate('+p.x+' '+p.y+') rotate(6)');
-      paint.setAttribute('stroke-dasharray',(L*0.72)+' '+L);
+  /* Préremplissage depuis le draft brut (index → devis).
+     Ordre strict : pays → communes → ville → arrondissements
+     → arrondissement → quartiers → quartier → repère. */
+  function applyRaw(prefix, raw){
+    const s = sides[prefix]; if(!s || !raw) return;
+    const has = function(sel, val){ return Array.prototype.some.call(sel.options, function(o){ return o.text === val; }); };
+    if(raw.c && has(s.c, raw.c)) s.c.value = raw.c;
+    s.isBenin = (s.c.value === 'Bénin');
+    /* re-remplir les niveaux suivants sans passer par refresh */
+    (function fillCommunesSilent(){
+      if(s.isBenin){
+        const byDep = {};
+        Object.keys(BENIN).forEach(function(name){
+          const dep = (BENIN[name] && BENIN[name].d) || '—';
+          (byDep[dep] = byDep[dep] || []).push(name);
+        });
+        s.v.innerHTML = Object.keys(byDep).sort(cmp).map(function(dep){
+          return '<optgroup label="'+esc(dep)+'">' +
+            byDep[dep].sort(cmp).map(function(n){ return '<option>'+esc(n)+'</option>'; }).join('') +
+            '</optgroup>';
+        }).join('');
+      }else{
+        const co = GEO.countries[s.c.value] || { cities: [] };
+        s.v.innerHTML = (co.cities||[]).map(function(city){
+          return '<option>'+esc(city.name)+'</option>';
+        }).join('') || '<option>—</option>';
+      }
+    })();
+    if(raw.v && has(s.v, raw.v)) s.v.value = raw.v;
+    (function fillL2Silent(){
+      s.a.innerHTML = '';
+      s.q.innerHTML = '';
+      s.q.disabled = true; s.q.style.opacity = .5;
+      if(s.isBenin){
+        const com = BENIN[s.v.value];
+        const arrs = com && com.a ? Object.keys(com.a).sort(cmp) : [];
+        if(arrs.length){
+          s.a.disabled = false; s.a.style.opacity = 1;
+          s.a.innerHTML = '<option value=""></option>' +
+            arrs.map(function(a){ return '<option>'+esc(a)+'</option>'; }).join('');
+        }else{
+          s.a.disabled = true; s.a.style.opacity = .5;
+          s.a.innerHTML = '<option></option>';
+        }
+      }else{
+        const co = GEO.countries[s.c.value] || {};
+        const city = (co.cities||[]).filter(function(x){ return x.name === s.v.value; })[0] || {};
+        const coms = city.communes || [];
+        if(coms.length){
+          s.a.disabled = false; s.a.style.opacity = 1;
+          s.a.innerHTML = '<option value=""></option>' +
+            coms.map(function(m){ return '<option>'+esc(m.name)+'</option>'; }).join('');
+        }else{
+          s.a.disabled = true; s.a.style.opacity = .5;
+          s.a.innerHTML = '<option></option>';
+        }
+      }
+    })();
+    if(raw.a && has(s.a, raw.a)) s.a.value = raw.a;
+    (function fillQSilent(){
+      let qs = [];
+      if(s.isBenin){
+        const com = BENIN[s.v.value];
+        if(com && com.a && s.a.value) qs = com.a[s.a.value] || [];
+      }else{
+        const co = GEO.countries[s.c.value] || {};
+        const city = (co.cities||[]).filter(function(x){ return x.name === s.v.value; })[0] || {};
+        const com = (city.communes||[]).filter(function(x){ return x.name === s.a.value; })[0] || {};
+        qs = com.quartiers || [];
+      }
+      if(qs.length){
+        s.q.disabled = false; s.q.style.opacity = 1;
+        s.q.innerHTML = '<option value=""></option>' +
+          qs.slice().sort(cmp).map(function(q){ return '<option>'+esc(q)+'</option>'; }).join('');
+      }else{
+        s.q.disabled = true; s.q.style.opacity = .5;
+        s.q.innerHTML = '<option></option>';
+      }
+    })();
+    if(raw.q && has(s.q, raw.q)) s.q.value = raw.q;
+    if(s.r && raw.r) s.r.value = raw.r;
+  }
+
+  function preset(prefix, commune, city){
+    const s = sides[prefix]; if(!s) return;
+    if(s.c.value === 'Bénin'){
+      if(commune && s.v.querySelector('option') &&
+         Array.prototype.some.call(s.v.options, function(o){ return o.text === commune; })){ s.v.value = commune; }
+    }else if(city){
+      s.v.value = city;
+    }
+    /* déclenche le recalcul des niveaux inférieurs */
+    s.v.dispatchEvent(new Event('change'));
+  }
+
+  function sideText(prefix){
+    const s = sides[prefix]; if(!s) return '—';
+    /* Les placeholders (ex. « — choisissez d'abord un arrondissement — »,
+       « Aucun… ») ne doivent jamais apparaître dans le trajet. */
+    const clean = function(v){ return !!v && v.indexOf('—') !== 0 && v.indexOf('Aucun') !== 0 && v.indexOf('No ') !== 0; };
+    const parts = [s.v.value];
+    if(clean(s.a.value)) parts.push(s.a.value);
+    if(clean(s.q.value)) parts.push(s.q.value);
+    let t = parts.filter(Boolean).join(', ');
+    const r = s.r && s.r.value.trim() ? s.r.value.trim() : '';
+    if(r) t += ' (' + r + ')';
+    if(s.c.value !== 'Bénin' && t) t += ' — ' + s.c.value;
+    return t || '—';
+  }
+  function isIntl(){ return sides.From && sides.To && sides.From.c.value !== sides.To.c.value; }
+  function routeKm(){
+    if(!sides.From || !sides.To) return null;
+    if(sides.From.c.value !== 'Bénin' || sides.To.c.value !== 'Bénin') return null;
+    const kf = KM[sides.From.v.value], kt = KM[sides.To.v.value];
+    if(typeof kf !== 'number' || typeof kt !== 'number') return null;
+    return Math.abs(kf - kt);
+  }
+  /* Distance la plus fiable : carte (déc:route-km) sinon config */
+  let mapKm = null, mapSrc = null;
+  function bestKm(){ return (mapKm !== null && isFinite(mapKm)) ? Math.round(mapKm*10)/10 : routeKm(); }
+  function kmSource(){ return (mapKm !== null && isFinite(mapKm)) ? mapSrc : 'table'; }
+  function fmtKm(km){ return (Math.round(km*10)/10).toLocaleString(loc()); }
+  function distLabel(){
+    const km = bestKm();
+    if(km === null) return isEn() ? 'To be confirmed by DEC' : 'À confirmer par DEC';
+    return '≈ ' + fmtKm(km) + ' km';
+  }
+  function tripTypeLabel(){
+    if(!sides.From || !sides.To) return '—';
+    if(isIntl()) return isEn() ? 'International move' : 'Déménagement international';
+    if(sides.From.v.value === sides.To.v.value) return isEn() ? 'Local move (same city)' : 'Déménagement local / intra-urbain';
+    return isEn() ? 'Inter-city move' : 'Déménagement interurbain';
+  }
+  function fmtDate(days){
+    const d = new Date(); d.setDate(d.getDate()+days);
+    return new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'long'}).format(d).toUpperCase();
+  }
+
+  /* Brouillons sortants :
+     · « dec-draft »  — texte résumé, consommé par l'espace client.
+     · « dec-route »  — valeurs brutes + référence, consommé par
+       devis.html pour préremplir B/ et reprendre le ticket. */
+  function sideRaw(prefix){
+    const s = sides[prefix]; if(!s) return null;
+    return { c:s.c.value, v:s.v.value, a:s.a.value, q:s.q.value, r:(s.r && s.r.value ? s.r.value : '') };
+  }
+  function draftOf(){
+    const d = { ref: REF, from: sideText('From'), to: sideText('To'),
+                km: routeKm(), intl: isIntl() };
+    if(LITE) return d;
+    const s = readState();
+    const hc = s.h ? housingById(s.h.value) : null;
+    d.housingId  = s.h ? s.h.value : '';
+    if(hc) d.housingLabel = isEn() ? (hc.labelEn||hc.label) : hc.label;
+    if(s.h && s.h.dataset.vol) d.vol = s.h.dataset.vol;
+    d.express = s.express;
+    d.options = s.opts.slice();
+    if(inv.hasItems){
+      d.invVol    = (Math.round(inv.vol*10)/10).toLocaleString(loc()) + ' m³';
+      d.invCount  = inv.count;
+      d.inventory = (inv.items||[]).map(function(it){
+        return { id:it.id, fr:it.fr, en:it.en, vol:it.vol, qty:it.qty };
+      });
+    }
+    const n = $('fName'), p = $('fPhone'), dt = $('fDate'), nt = $('fNotes');
+    if(n && n.value.trim())   d.name  = n.value.trim();
+    if(p && p.value.trim())   d.phone = p.value.trim();
+    if(dt && dt.value)        d.dateWanted = dt.value;
+    if(nt && nt.value.trim()) d.notes = nt.value.trim();
+    return d;
+  }
+  function routeOf(){
+    return { ref: REF, ts: Date.now(),
+             From: sideRaw('From'), To: sideRaw('To') };
+  }
+  function saveDraft(){
+    try{ sessionStorage.setItem('dec-draft', JSON.stringify(draftOf())); }catch(e){}
+    try{ sessionStorage.setItem('dec-route', JSON.stringify(routeOf())); }catch(e){}
+  }
+
+  /* ============================================================
+     MODE LITE — index.html : Départ + Arrivée → page Devis
+     ============================================================ */
+  const LITE = !$('segHousing');
+  const lblFrom = $('lblFrom'), lblTo = $('lblTo'), lblKm = $('lblKm'), tripTypeEl = $('tripType');
+  const btnSpace = $('btnSpace'), btnLogin = $('btnLogin');
+  function updateLite(){
+    if(lblFrom) lblFrom.textContent = sideText('From');
+    if(lblTo)   lblTo.textContent   = sideText('To');
+    if(lblKm)   lblKm.textContent   = distLabel().toUpperCase();
+    if(tripTypeEl) tripTypeEl.textContent = tripTypeLabel();
+    const distVal = $('distVal'), distCost = $('distCost'), kmNow = bestKm();
+    if(distVal) distVal.textContent = distLabel();
+    if(distCost){
+      distCost.textContent = (kmNow === null)
+        ? (isEn()?'route to be confirmed by DEC':'route à confirmer par DEC')
+        : (isEn()?'road distance (indicative)':'distance routière (indicative)');
+      distCost.classList.toggle('hot', kmNow === null);
+    }
+    if(btnSpace){
+      btnSpace.setAttribute('href', 'devis.html#estimateur');
+      const t = btnSpace.querySelector('span[data-en]');
+      if(t) t.innerHTML = isEn()
+        ? 'Complete my estimate — detailed inventory, options, timing'
+        : 'Compléter mon estimation — inventaire, options, délais';
+    }
+    if(btnLogin){
+      btnLogin.setAttribute('href', 'connexion.html');
+      const t = btnLogin.querySelector('span[data-en]');
+      if(t) t.innerHTML = isEn()
+        ? 'Track my request — sign in'
+        : 'Suivre ma demande — se connecter';
+    }
+  }
+  if(LITE){
+    wireSide('From'); wireSide('To');
+    preset('From','Cotonou'); preset('To','Abomey-Calavi');
+    if(btnSpace) btnSpace.addEventListener('click', saveDraft);
+    if(btnLogin) btnLogin.addEventListener('click', saveDraft);
+    /* sauvegarde automatique : même une navigation directe vers
+       devis.html conserve le trajet saisi */
+    form.addEventListener('change', saveDraft);
+    saveDraft();
+    if(D && D.onLangChange) D.onLangChange(function(){ updateLite(); });
+    /* le store charge sa base après ce script : rafraîchir le CTA
+       quand il est prêt et à chaque connexion / déconnexion */
+    if(window.DEC_STORE && window.DEC_STORE.on) window.DEC_STORE.on(function(){ updateLite(); });
+    updateLite();
+    return; /* LITE : rien d'autre à câbler sur l'index */
+  }
+
+  /* ============================================================
+     MODE COMPLET — devis.html
+     ============================================================ */
+  const segHousing = $('segHousing'), optBoxes = $('optBoxes');
+  const lblSvc = $('lblSvc'), lblVol = $('lblVol');
+  const prioStamp = $('prioStamp'), btnWa = $('btnWa'), btnCopy = $('btnCopy');
+  const money = function(n){ return n.toLocaleString(loc()); };
+
+  /* état enrichi par les modules (carte / inventaire) */
+  let inv = { vol:0, count:0, hasItems:false, items:[] };
+
+  function emitRouteChange(){
+    document.dispatchEvent(new CustomEvent('dec:route-change', { detail:{
+      From: sideRaw('From'), To: sideRaw('To')
+    }}));
+  }
+  function emitHousing(){
+    const h = form.querySelector('input[name=housing]:checked');
+    document.dispatchEvent(new CustomEvent('dec:housing', { detail:{ id: h ? h.value : null } }));
+  }
+
+  /* ---- Préremplissage depuis l'accueil + bandeau de reprise ---- */
+  function applyDraftRoute(){
+    if(!routeDraft) return;
+    applyRaw('From', routeDraft.From);
+    applyRaw('To', routeDraft.To);
+    emitRouteChange();
+    const ban = $('draftBanner');
+    if(ban){
+      ban.hidden = false;
+      const dTxt = sideText('From') + '  →  ' + sideText('To');
+      const dEl = ban.querySelector('.db-route');
+      if(dEl) dEl.textContent = dTxt;
+      const x = ban.querySelector('.db-close');
+      if(x) x.addEventListener('click', function(){ ban.hidden = true; });
+    }
+  }
+
+  function renderHousing(){
+    if(!segHousing) return;
+    const prev = form.querySelector('input[name=housing]:checked');
+    const prevId = prev ? prev.value : (routeDraft && routeDraft.housing ? routeDraft.housing : P.housing[0].id);
+    segHousing.innerHTML = P.housing.map(function(h,i){
+      const lbl = isEn() ? (h.labelEn||h.label) : h.label;
+      return '<label><input type="radio" name="housing" value="'+h.id+'" data-base="'+h.base+'" data-vol="'+esc(h.vol)+'"'
+        + ((h.id===prevId||(!prev&&!i))?' checked':'')
+        + '><span class="pill">'+esc(lbl)+'<small>'+esc(h.vol)+'</small></span></label>';
+    }).join('');
+  }
+  function renderOpts(){
+    if(!optBoxes) return;
+    const prev = {};
+    form.querySelectorAll('input[type=checkbox]:checked').forEach(function(c){ prev[c.dataset.id]=true; });
+    optBoxes.innerHTML = P.options.map(function(o){
+      const nm = isEn() ? (o.nameEn||o.name) : o.name;
+      return '<label class="opt"><input type="checkbox" data-id="'+o.id+'" data-price="'+o.price+'"'
+        + ' data-name="'+esc(o.name)+'" data-name-en="'+esc(o.nameEn||o.name)+'"'
+        + (prev[o.id]?' checked':'')
+        + '><span class="box" aria-hidden="true"></span><span><b>'+esc(nm)+'</b></span></label>';
+    }).join('');
+  }
+  function readState(){
+    const h = form.querySelector('input[name=housing]:checked');
+    const express = !form.querySelector('input[name=speed]') ||
+                    form.querySelector('input[name=speed]:checked').value === 'express';
+    const km = bestKm(), intl = isIntl();
+    let routeCost = 0;
+    if(km !== null && km > P.kmIncluded){
+      routeCost = Math.ceil((km - P.kmIncluded) * P.pricePerKm / P.roundTo) * P.roundTo;
+    }
+    const borderCost = intl ? (P.borderFee || 0) : 0;
+    let optsCost = 0; const opts = [];
+    form.querySelectorAll('input[type=checkbox]:checked').forEach(function(c){
+      optsCost += +c.dataset.price;
+      opts.push(isEn() ? (c.dataset.nameEn||c.dataset.name) : c.dataset.name);
+    });
+    let total = (+((h && h.dataset.base) || P.housing[0].base)) + routeCost + borderCost + optsCost;
+    if(!express) total = total * (1 - (P.discountFlex || 0));
+    total = Math.ceil(total / P.roundTo) * P.roundTo;
+    return { h:h, express:express, km:km, intl:intl,
+             routeCost:routeCost, borderCost:borderCost, opts:opts, total:total };
+  }
+  /* Volume affiché : inventaire détaillé (B-2) en priorité,
+     sinon catégorie du logement (A/). */
+  function volText(h){
+    if(inv.hasItems && inv.vol > 0){
+      return (Math.round(inv.vol*10)/10).toLocaleString(loc()) + ' m³';
+    }
+    return h ? h.dataset.vol : '';
+  }
+  function distTxt(){
+    const km = bestKm(), src = kmSource();
+    if(km === null) return isEn()?'to be confirmed by DEC':'à confirmer par DEC';
+    if(src === 'road')   return '≈ '+fmtKm(km)+' km (carte, route)';
+    if(src === 'bird')   return isEn() ? '≈ '+fmtKm(km)+' km (map)' : '≈ '+fmtKm(km)+' km (carte)';
+    return '≈ '+fmtKm(km)+' km (indicative)';
+  }
+  function housingById(id){
+    return (P.housing||[]).filter(function(h){ return h.id===id; })[0] || null;
+  }
+  function invLine(){
+    if(!inv.hasItems || inv.count === 0) return null;
+    return (Math.round(inv.vol*10)/10).toLocaleString(loc()) + ' m³ · ' + inv.count + (isEn()?' items':' objets');
+  }
+  function quickMsg(s){
+    const optTxt = s.opts.length ? s.opts.join(', ') : (isEn()?'none':'aucune');
+    const invT = invLine();
+    return (isEn()
+      ? "Hello DEC,\nI would like a quote for my move.\n\nReference: "+REF+"\nName: \nPhone: \nDate: \nSlot: \n"
+        + "Pickup: "+sideText('From')+"\nDrop-off: "+sideText('To')+"\nDistance: "+distTxt()+"\n"
+        + "Inventory: "+(invT||'—')+"\nService: "+(s.express?'Express 24/48h':'Flex \u2264 7 days')+"\n"
+        + "Options: "+optTxt+"\nLift: \nNotes: \n\n"
+        + "Estimated total volume: "+volText(s.h)+"\n\nPlease schedule the technical visit and send me my quote."
+      : "Bonjour DEC,\nJe souhaite obtenir un devis pour mon déménagement.\n\nRéférence : "+REF+"\nNom : \nTéléphone : \nDate : \nCréneau : \n"
+        + "Départ : "+sideText('From')+"\nArrivée : "+sideText('To')+"\nDistance : "+distTxt()+"\n"
+        + "Inventaire : "+(invT||'—')+"\nService : "+(s.express?'Express — 24/48h':'Flex — dès 7 jours')+"\n"
+        + "Options : "+optTxt+"\nAscenseur : \nPrécisions : \n\n"
+        + "Volume total estimé : "+volText(s.h)+"\n\nMerci de programmer la visite technique et de m'envoyer mon devis.");
+  }
+  function openWa(msg){
+    const url = (D && D.waLink) ? D.waLink(msg)
+      : 'https://wa.me/'+((CFG.contact&&CFG.contact.whatsapp)||'2290166355509')+'?text='+encodeURIComponent(msg);
+    const w = window.open(url,'_blank');
+    if(!w) window.location.href = url;
+  }
+  function updateQuote(){
+    /* En mode LITE (index), l'étiquette est gérée par updateLite —
+       les listeners de la cascade appelle updateQuote par défaut,
+       on sort donc immédiatement. */
+    if(LITE) return;
+    const s = readState();
+    const S = D && D.S ? D.S() : null;
+    const distVal = $('distVal'), distCost = $('distCost');
+    if(distVal) distVal.textContent = distLabel();
+    if(tripTypeEl) tripTypeEl.textContent = tripTypeLabel();
+    if(distCost){
+      distCost.textContent = (s.km === null)
+        ? (isEn()?'route to be confirmed by DEC':'route à confirmer par DEC')
+        : (isEn()?'road distance':'distance routière') + (kmSource()==='road' ? (isEn()?' (measured)':' (mesurée)') : (isEn()?' (indicative)':' (indicative)'));
+      distCost.classList.toggle('hot', s.km === null);
+    }
+    if(lblFrom) lblFrom.textContent = sideText('From');
+    if(lblTo)   lblTo.textContent   = sideText('To');
+    if(lblKm)   lblKm.textContent   = distLabel().toUpperCase();
+    if(lblVol)  lblVol.textContent  = volText(s.h);
+    /* Quantité TOTALE des éléments sélectionnés en B-2 (ticket). */
+    const lblArt = $('lblArt');
+    if(lblArt) lblArt.textContent = inv.count > 0
+      ? inv.count + (isEn() ? (inv.count > 1 ? ' items' : ' item')
+                            : (inv.count > 1 ? ' articles' : ' article'))
+      : '—';
+    if(lblSvc)  lblSvc.textContent  = s.express ? (S?S.svx:'EXPRESS 24/48H') : (S?S.svf:'FLEX ≤ 7 J');
+    const lblDate = $('lblDate');
+    if(lblDate) lblDate.textContent = (s.express?(S?S.d1:'J+1 · '):(S?S.d7:'J+7 · ')) + fmtDate(s.express?1:7);
+    if(prioStamp) prioStamp.classList.toggle('on', s.express);
+    const volOut = $('volOut');
+    if(volOut){
+      const v = volText(s.h);
+      volOut.innerHTML = esc(v||'—').replace(/\s*m³\s*/i,'<small> m³</small>');
+    }
+    if(btnWa) btnWa.href = (D && D.waLink) ? D.waLink(quickMsg(s)) : '#';
+    /* Étape suivante du parcours : compléter la demande (02). */
+    if(btnSpace) btnSpace.setAttribute('href', '#demande');
+    return s;
+  }
+  function setOpt(id, val){
+    const el = form.querySelector('input[type=checkbox][data-id="'+id+'"]');
+    if(el) el.checked = val;
+  }
+  function wireServiceLevel(){
+    form.querySelectorAll('input[name=svcLevel]').forEach(function(r){
+      r.addEventListener('change', function(){
+        if(this.value === 'standard'){
+          setOpt('packing', false); setOpt('unpack', false);
+        } else if(this.value === 'complet'){
+          setOpt('packing', true); setOpt('unpack', true);
+        } else if(this.value === 'premium'){
+          setOpt('packing', true); setOpt('unpack', true);
+          setOpt('assurance', true); setOpt('manutention', true);
+        }
+        updateQuote();
+      });
+    });
+  }
+
+  if(btnWa) btnWa.addEventListener('click', function(){ /* href déjà à jour */ });
+  if(btnCopy) btnCopy.addEventListener('click', function(){
+    const txt = quickMsg(readState());
+    const done = function(){ if(D && D.toast) D.toast(isEn()?'Quote copied!':'Devis copié !', isEn()?'Paste it into WhatsApp or your notes.':'Collez-le dans WhatsApp ou vos notes.'); };
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(function(){
+      const ta = document.createElement('textarea'); ta.value = txt;
+      ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){}
+      ta.remove(); });
     }else{
-      let dist = 0, last = performance.now(), pauseUntil = 0;
-      const SPEED = L/7.5;
-      (function drive(now){
-        const dt = Math.min((now-last)/1000,.05); last = now;
-        if(now >= pauseUntil){
-          dist += SPEED*dt;
-          if(dist >= L){ dist = L; pauseUntil = now+2500; }
-        }else if(dist >= L && now >= pauseUntil){ dist = 0; }
-        const p  = route.getPointAtLength(dist);
-        const p2 = route.getPointAtLength(Math.min(dist+2,L));
-        const ang = Math.atan2(p2.y-p.y, p2.x-p.x)*180/Math.PI;
-        const bob = (now >= pauseUntil && dist < L) ? Math.sin(now/85)*1.1 : 0;
-        truck.setAttribute('transform','translate('+p.x+' '+(p.y+bob)+') rotate('+ang+')');
-        paint.setAttribute('stroke-dasharray',Math.max(dist-32,0)+' '+L);
-        requestAnimationFrame(drive);
-      })(performance.now());
+      const ta = document.createElement('textarea'); ta.value = txt;
+      ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); done(); }catch(e){}
+      ta.remove();
     }
-  }
-
-  let lastFocus = null;
-  const openPanel = function(id){
-    const p = document.getElementById(id);
-    if(!p) return;
-    lastFocus = document.activeElement;
-    p.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    const c = p.querySelector('.panel-close');
-    if(c) setTimeout(function(){ c.focus(); },140);
-  };
-  const closePanels = function(){
-    document.querySelectorAll('.panel.open').forEach(function(p){ p.classList.remove('open'); });
-    document.body.style.overflow = '';
-    if(lastFocus) lastFocus.focus();
-  };
-  document.querySelectorAll('[data-panel]').forEach(function(b){
-    b.addEventListener('click',function(){ openPanel(b.dataset.panel); });
   });
-  document.querySelectorAll('.panel').forEach(function(p){
-    p.addEventListener('click',function(e){ if(e.target === p) closePanels(); });
-  });
-  document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click',closePanels); });
-  document.querySelectorAll('[data-close-and-go]').forEach(function(a){ a.addEventListener('click',closePanels); });
-  document.addEventListener('keydown',function(e){
-    if(e.key === 'Escape' && document.querySelector('.panel.open')) closePanels();
-  });
+  if(btnSpace) btnSpace.addEventListener('click', saveDraft);
 
-  const track = document.getElementById('tstTrack');
-  if(track && track.children.length && !track.dataset.wired){
-    track.dataset.wired = '1';
-    const slides = track.children.length;
-    const dotsBox = document.getElementById('tstDots');
-    if(dotsBox) dotsBox.innerHTML = '';
-    let idx = 0, autoTimer = null;
-    for(let i=0;i<slides;i++){
-      const b = document.createElement('button');
-      b.setAttribute('aria-label','Témoignage '+(i+1)+' / '+slides);
-      b.addEventListener('click',function(){ go(i); restartAuto(); });
-      dotsBox.appendChild(b);
-    }
-    const dots = dotsBox.children;
-    function go(i){
-      idx = (i+slides)%slides;
-      track.style.transform = 'translateX(-'+(idx*100)+'%)';
-      Array.prototype.forEach.call(dots,function(d,n){ d.classList.toggle('on', n===idx); });
-    }
-    function startAuto(){ if(!reduced) autoTimer = setInterval(function(){ go(idx+1); },6000); }
-    function stopAuto(){ clearInterval(autoTimer); }
-    function restartAuto(){ stopAuto(); startAuto(); }
-    const prev = document.getElementById('tstPrev');
-    const next = document.getElementById('tstNext');
-    if(prev) prev.addEventListener('click',function(){ go(idx-1); restartAuto(); });
-    if(next) next.addEventListener('click',function(){ go(idx+1); restartAuto(); });
-    const viewport = document.getElementById('tstViewport');
-    if(viewport){
-      let tx = null;
-      viewport.addEventListener('pointerdown',function(e){ tx = e.clientX; });
-      viewport.addEventListener('pointerup',function(e){
-        if(tx === null) return;
-        const dx = e.clientX - tx;
-        if(Math.abs(dx) > 40){ go(idx + (dx<0?1:-1)); restartAuto(); }
-        tx = null;
-      });
-      viewport.addEventListener('keydown',function(e){
-        if(e.key === 'ArrowRight'){ go(idx+1); restartAuto(); }
-        if(e.key === 'ArrowLeft'){ go(idx-1); restartAuto(); }
-      });
-      viewport.addEventListener('mouseenter',stopAuto);
-      viewport.addEventListener('mouseleave',startAuto);
-    }
-    go(0); startAuto();
-  }
+  /* ---- Formulaire détaillé (#fullForm) — étape (02) du parcours ---- */
+  /* Tous les champs requis doivent être remplis (téléphone : 10
+     chiffres minimum) et la case APDP cochée pour activer « Suivre
+     ma demande — créer mon espace ». « Précisions » reste optionnel.
+     À la validation : récapitulatif complet enregistré pour l'espace
+     client (localStorage « dec-recap »), application e-mail du client
+     ouverte pré-remplie vers le Gmail de DEC (mailto), puis création
+     de compte / espace client où le récap pré-remplit la demande. */
+  const fullForm = document.getElementById('fullForm');
+  if(fullForm){
+    const dateI = document.getElementById('fDate');
+    if(dateI){ const t = new Date(); t.setDate(t.getDate()+1); dateI.min = t.toISOString().slice(0,10); }
+    const fld = function(id){ return document.getElementById(id); };
+    const fName = fld('fName'), fPhone = fld('fPhone'), fConsent = fld('fConsent');
+    const wName = fld('wName'), wPhone = fld('wPhone'), wConsent = fld('wConsent'), wDate = fld('wDate');
+    const btnGo = fld('btnGoSpace');
 
-  document.querySelectorAll('.faq-item').forEach(function(item){
-    const q = item.querySelector('.faq-q');
-    q.addEventListener('click',function(){
-      const open = item.classList.toggle('open');
-      q.setAttribute('aria-expanded', open ? 'true' : 'false');
+    /* Verrou du bouton : nom + téléphone (10 chiffres min.) + date + APDP. */
+    function fieldOk(){
+      const okName  = !!(fName && fName.value.trim().length >= 2);
+      const okPhone = !!(fPhone && fPhone.value.replace(/\D/g,'').length >= 10);
+      const okDate  = !!(dateI && dateI.value);
+      const okC     = !!(fConsent && fConsent.checked);
+      return { okName:okName, okPhone:okPhone, okDate:okDate, okC:okC,
+               all: okName && okPhone && okDate && okC };
+    }
+    function markBad(st){
+      if(wName)    wName.classList.toggle('bad', !st.okName);
+      if(wPhone)   wPhone.classList.toggle('bad', !st.okPhone);
+      if(wDate)    wDate.classList.toggle('bad', !st.okDate);
+      if(wConsent) wConsent.classList.toggle('bad', !st.okC);
+    }
+    function gate(){
+      const st = fieldOk();
+      if(btnGo) btnGo.disabled = !st.all;
+      return st;
+    }
+    fullForm.addEventListener('input',  function(){ gate(); saveDraft(); });
+    fullForm.addEventListener('change', function(){ gate(); saveDraft(); });
+
+    /* Récapitulatif complet — repris tel quel dans l'espace client. */
+    function buildRecap(){
+      const s = readState();
+      const date = dateI ? dateI.value : '';
+      let dateTxt = '—';
+      if(date){ try{ dateTxt = new Intl.DateTimeFormat(loc(),{weekday:'long',day:'numeric',month:'long'}).format(new Date(date+'T12:00:00')); }catch(err){ dateTxt = date; } }
+      const slotEl = fullForm.querySelector('input[name=slot]:checked');
+      const liftF  = fullForm.querySelector('input[name=liftFrom]:checked');
+      const liftT  = fullForm.querySelector('input[name=liftTo]:checked');
+      const fFl = $('fFromFloor'), tFl = $('fToFloor'), nt = $('fNotes');
+      const hc  = s.h ? housingById(s.h.value) : null;
+      const pts = (window.DEC_MAP && DEC_MAP.points) ? DEC_MAP.points() : null;
+      const pt  = function(p){ return (p && typeof p.lat === 'number' && typeof p.lng === 'number') ? { lat:+p.lat.toFixed(5), lng:+p.lng.toFixed(5) } : null; };
+      return {
+        ref: REF, ts: Date.now(),
+        name: fName ? fName.value.trim() : '',
+        phone: fPhone ? fPhone.value.trim() : '',
+        housingId: s.h ? s.h.value : '',
+        housingLabel: hc ? (isEn() ? (hc.labelEn||hc.label) : hc.label) : '',
+        fromTxt: sideText('From'), toTxt: sideText('To'),
+        fromRaw: sideRaw('From'), toRaw: sideRaw('To'),
+        map: { from: pt(pts && pts.From), to: pt(pts && pts.To) },
+        intl: s.intl, km: s.km, distTxt: distTxt(),
+        vol: volText(s.h),
+        invVol: inv.hasItems ? (Math.round(inv.vol*10)/10).toLocaleString(loc()) + ' m³' : '',
+        invCount: inv.count, totalQty: inv.count,
+        inventory: (inv.items||[]).map(function(it){
+          return { id:it.id, fr:it.fr, en:it.en, vol:it.vol, qty:it.qty };
+        }),
+        express: s.express,
+        opts: s.opts.slice(),
+        dateWanted: date, dateTxt: dateTxt,
+        slot: slotEl ? slotEl.value : '',
+        fromFloor: fFl ? fFl.value : '',
+        toFloor:   tFl ? tFl.value : '',
+        liftTxt: (liftF || liftT) ? ('Départ : ' + (liftF ? liftF.value : '—') + ' · Arrivée : ' + (liftT ? liftT.value : '—')) : '',
+        notes: (nt && nt.value.trim()) ? nt.value.trim() : ''
+      };
+    }
+
+    fullForm.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const st = gate(); markBad(st);
+      if(!st.okName){ if(fName) fName.focus(); return; }
+      if(!st.okPhone){ if(fPhone) fPhone.focus(); return; }
+      if(!st.okDate){ if(dateI) dateI.focus(); return; }
+      if(!st.okC){ if(fConsent) fConsent.focus(); return; }
+
+      const rc = buildRecap();
+      try{ localStorage.setItem('dec-recap', JSON.stringify(rc)); }catch(err){}
+      saveDraft();
+
+      const logged = (window.DEC_STORE && DEC_STORE.currentUser) ? DEC_STORE.currentUser() : null;
+      const mailto = (window.DEC_STORE && DEC_STORE.mailtoRecap)
+        ? DEC_STORE.mailtoRecap(rc)
+        : 'mailto:demenagementexpresscotonou@gmail.com';
+
+      /* Envoi direct au backend Vercel — route POST /api/devis
+         (dossier dec-benin-backend/, même domaine : même origine).
+         Si le backend n'est pas encore branché (site statique seul),
+         réseau lent ou maintenance : on retombe proprement sur le
+         mailto pré-rempli, comportement historique conservé. */
+      async function postDevis(){
+        try{
+          if(typeof fetch !== 'function') return null;
+          const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 8000) : null;
+          const res = await fetch('api/devis', {
+            method:'POST',
+            headers:{ 'Content-Type':'application/json' },
+            body: JSON.stringify({
+              nom: rc.name, telephone: rc.phone,
+              depart: rc.fromTxt, arrivee: rc.toTxt,
+              dateDemenagement: rc.dateWanted, typeLogement: rc.housingId,
+              avecEmballage: (rc.opts||[]).indexOf('packing') >= 0,
+              commentaire: rc.notes,
+              /* Extras tolérés par l'API (colonne jsonb « extras ») : */
+              ref: rc.ref, km: rc.km, intl: !!rc.intl,
+              vol: rc.invVol || rc.vol, totalQty: rc.totalQty, inventaire: rc.inventory,
+              service: rc.express === false ? 'flex' : 'express',
+              options: rc.opts, creneau: rc.slot,
+              etageDepart: rc.fromFloor, etageArrivee: rc.toFloor, ascenseur: rc.liftTxt
+            }),
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if(timer) clearTimeout(timer);
+          if(!res.ok) return null;
+          const j = await res.json().catch(function(){ return null; });
+          return (j && j.success) ? j : null;
+        }catch(err){ return null; }
+      }
+
+      const okBox = document.getElementById('fOk');
+      if(btnGo) btnGo.disabled = true;
+      const apiRes = await postDevis();
+
+      if(apiRes && okBox){
+        /* Succès backend : demande en base + e-mails automatiques partis. */
+        okBox.innerHTML = '<svg class="ico"><use href="#ic-check"/></svg><span><b>'
+          + (isEn() ? 'Request sent — reference ' : 'Demande transmise — référence ')
+          + esc(apiRes.ref || REF) + '.</b><br>'
+          + (isEn()
+            ? 'Thank you! The DEC team will call you back on WhatsApp within about 30 minutes. '
+            : 'Merci ! L’équipe DEC vous rappelle sur WhatsApp d’ici une trentaine de minutes. ')
+          + '<a href="' + (logged ? 'espace-client.html#nouvelle' : 'connexion.html#inscription') + '">'
+          + (logged ? (isEn() ? 'Open my client area' : 'Ouvrir mon espace client')
+                    : (isEn() ? 'Create my client area' : 'Créer mon espace client'))
+          + '</a></span>';
+        okBox.hidden = false;
+        try{ okBox.scrollIntoView({ behavior:'smooth', block:'center' }); }catch(err){}
+        if(D && D.toast) D.toast(isEn() ? 'Request sent!' : 'Demande envoyée !',
+          isEn() ? 'The DEC team will contact you on WhatsApp.'
+                 : 'L’équipe DEC vous contacte sur WhatsApp.');
+        if(btnGo) btnGo.disabled = false;
+        setTimeout(function(){
+          window.location.href = logged ? 'espace-client.html#nouvelle' : 'connexion.html#inscription';
+        }, 2600);
+        return;
+      }
+
+      /* Fallback mailto : appli e-mail du client pré-remplie vers DEC. */
+      if(okBox){
+        okBox.innerHTML = '<svg class="ico"><use href="#ic-check"/></svg><span><b>'
+          + (isEn() ? 'Request saved — reference ' : 'Demande enregistrée — référence ')
+          + esc(REF) + '.</b><br>'
+          + (isEn()
+            ? 'Your email app just opened with the full recap pre-filled to DEC — press <b>Send</b> to deliver it. Then create your account: the recap is waiting in your client area. '
+            : 'Votre application e-mail vient de s’ouvrir avec le récapitulatif complet pré-rempli vers DEC — appuyez sur <b>Envoyer</b> pour le transmettre. Créez ensuite votre espace : le récapitulatif vous y attend. ')
+          + '<a href="' + esc(mailto) + '">' + (isEn() ? 'Resend the email' : 'Renvoyer l’e-mail') + '</a></span>';
+        okBox.hidden = false;
+        try{ okBox.scrollIntoView({ behavior:'smooth', block:'center' }); }catch(err){}
+      }
+      if(D && D.toast) D.toast(isEn() ? 'Request ready!' : 'Demande prête !',
+        isEn() ? 'Your email app opened — press Send, then create your account.'
+               : 'Votre appli e-mail s’est ouverte — appuyez sur Envoyer, puis créez votre espace.');
+
+      /* 1. appli e-mail du client pré-remplie vers le Gmail de DEC ;
+         2. puis enchaînement vers création de compte / espace client. */
+      window.location.href = mailto;
+      setTimeout(function(){
+        window.location.href = logged ? 'espace-client.html#nouvelle' : 'connexion.html#inscription';
+      }, 2200);
     });
+  }
+
+  /* ---- Événements des modules carte / inventaire ---- */
+  document.addEventListener('dec:route-km', function(e){
+    const d = e.detail || {};
+    mapKm = (typeof d.km === 'number' && isFinite(d.km)) ? d.km : null;
+    mapSrc = d.src || null;
+    updateQuote();
+  });
+  document.addEventListener('dec:inventory-change', function(e){
+    const d = e.detail || {};
+    inv = { vol:+(d.vol||0), count:+(d.count||0), hasItems:!!d.hasItems,
+            items:Array.isArray(d.items) ? d.items : [] };
+    updateQuote();
+  });
+  form.addEventListener('change', function(e){
+    if(e.target && e.target.name === 'housing') emitHousing();
   });
 
-  initConsent();
+  /* ---- BOOT COMPLET ---- */
+  wireSide('From'); wireSide('To');
+  if(routeDraft){
+    applyDraftRoute();
+  }else{
+    preset('From','Cotonou'); preset('To','Abomey-Calavi');
+  }
+  form.addEventListener('change', updateQuote);
+  if(D && D.onLangChange) D.onLangChange(function(){ renderHousing(); renderOpts(); updateQuote(); });
+  if(window.DEC_STORE && window.DEC_STORE.on) window.DEC_STORE.on(function(){ updateQuote(); });
+  renderHousing(); renderOpts(); updateQuote(); wireServiceLevel();
+  emitHousing();       /* charge l'inventaire type du logement précoché */
+  emitRouteChange(); /* la carte géocode aussi le défaut Cotonou → Calavi */
 }
-if(document.readyState === 'loading'){
-  document.addEventListener('DOMContentLoaded', boot);
-}else boot();
-
-/* API publique pour estimator.js et scripts de page */
-return {
-  CONFIG: CFG,
-  S: S,
-  LANG: function(){ return LANG; },
-  setLang: setLang,
-  waLink: waLink,
-  onLangChange: onLangChange,
-  toast: toast,
-  pricing: CFG.pricing || null,
-  generateRef: window.DEC_generateRef || function(){ return 'DEC-' + Date.now(); }
-};
-})();;
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', boot); } else boot();
+})();
