@@ -1,5 +1,5 @@
 /* ============================================================
-   DEC — store.js v3 (espace client & administration)
+   DEC — store.js v4 (espace client & administration — production)
    ------------------------------------------------------------
    Logique métier décrite par DEC :
      1. Le client s'inscrit, accède à son backoffice et transmet
@@ -7,17 +7,20 @@
      2. Le support (admin) reçoit la requête et programme une
         visite du lieu à déménager.
      3. Après la visite, le devis est envoyé SIMULTANÉMENT dans
-        la messagerie du client ET par e-mail (ici : ouverture
-        d'un e-mail pré-rempli côté support — voir LISEZ-MOI.md
-        §7 pour le branchement d'un vrai serveur SMTP/Netlify).
+        la messagerie du client ET par e-mail (e-mail pré-rempli
+        côté support — voir LISEZ-MOI.md §7 et le dossier
+        dec-benin-backend/ pour un vrai backend Vercel).
 
-   STOCKAGE : localStorage (clé « dec-db-v1 ») — DÉMONSTRATION.
-   Mots de passe hachés SHA-256 + sel. Aucune donnée n'est
-   envoyée sur Internet dans cette version.
+   STOCKAGE : localStorage (clé « dec-db-v1 ») — base LOCALE,
+   propre à chaque navigateur. Mots de passe hachés SHA-256 + sel.
 
-   COMPTES CRÉÉS AU PREMIER CHARGEMENT (démonstration) :
-     · Support/admin : support@dec-benin.com / DEC-admin2026
-     · Client démo   : client@demo.bj     / demo1234
+   VERSION PRODUCTION — plus aucun compte de démonstration :
+     · La base démarre VIDE (aucun compte, aucune demande).
+     · Le backoffice admin doit être ACTIVÉ une seule fois, sur
+       l'appareil de DEC, via l'écran « Activer le backoffice »
+       (connexion.html) : code d'activation + e-mail + mot de
+       passe fort (12 caractères minimum).
+     · Les clients créent leur compte normalement.
    ============================================================ */
 window.DEC_STORE = (function(){
 'use strict';
@@ -30,16 +33,20 @@ const SUPPORT_EMAIL = _c.email || 'demenagementexpresscotonou@gmail.com';
 const SUPPORT_NAME  = 'DEC Support';
 const SALT_PREFIX   = 'DEC::v1::';
 
-/* ---------- Statuts & parcours ---------- */
+/* ---------- Statuts & parcours ----------
+   « termine » = déménagement réalisé (déclic de la demande d'avis :   
+   quand une demande passe à ce statut, l'espace client propose au      
+   client de laisser son avis — voir espace-client.js).                 */
 const STATUS = {
   'recue':         { fr:'Reçue',              en:'Received' },
   'visite':        { fr:'Visite programmée',  en:'Visit scheduled' },
   'visite-faite':  { fr:'Visite effectuée',   en:'Visit completed' },
   'devis-envoye':  { fr:'Devis envoyé',       en:'Quote sent' },
   'devis-accepte': { fr:'Devis accepté',      en:'Quote accepted' },
+  'termine':       { fr:'Terminé',            en:'Completed' },
   'annulee':       { fr:'Annulée',            en:'Cancelled' }
 };
-const STEPS = ['recue','visite','visite-faite','devis-envoye','devis-accepte'];
+const STEPS = ['recue','visite','visite-faite','devis-envoye','devis-accepte','termine'];
 const CANCELLED = { 'recue':1, 'visite':1, 'visite-faite':1 };
 
 /* ---------- Outils ---------- */
@@ -87,46 +94,45 @@ function initials(name){
   return String(name||'?').trim().split(/\s+/).slice(0,2).map(function(w){ return (w[0]||'').toUpperCase(); }).join('') || '?';
 }
 
-/* ---------- Base de démonstration ---------- */
+/* ---------- Base locale (production : démarre VIDE) ---------- */
 function blankDB(){
   return { users:[], requests:[], messages:[], seq:{ req:0, msg:0 }, seededAt: nowISO() };
 }
 async function seed(){
   let db = load();
-  if(db && db.users && db.users.length) return db;
-  if(!db) db = blankDB();
-  const mk = async function(role, name, email, phone, pass, extra){
-    const salt = uid('sl');
-    const u = Object.assign({
-      id: uid('u'), role: role, name: name, email: email, phone: phone||'',
-      salt: salt, passHash: await hashPass(pass, salt), createdAt: nowISO()
-    }, extra||{});
-    db.users.push(u);
-    return u;
-  };
-  const admin  = await mk('admin',  SUPPORT_NAME, 'support@dec-benin.com', (CFG.contact&&CFG.contact.phoneDisplay)||'', 'DEC-admin2026');
-  const client = await mk('client', 'Client Démo', 'client@demo.bj', '01 97 00 00 00', 'demo1234');
-  /* Une demande de démonstration côté client, au statut « reçue » :
-     l'admin peut la faire avancer pour présenter tout le parcours. */
-  db.seq.req += 1;
-  const ref = 'DEC-' + new Date().getFullYear() + '-' + String(db.seq.req).padStart(3,'0');
-  const req = {
-    id: uid('r'), ref: ref, userId: client.id,
-    housingId:'appart', housingLabel:'2–3 pièces', vol:'≈ 12 m³',
-    from:'Cotonou (Fidjonou)', to:'Abomey-Calavi (Togoudo)',
-    km: 10, intl: false,
-    service:'complet', express: true, options:['Emballage','Déballage'],
-    dateWanted: new Date(Date.now()+5*864e5).toISOString().slice(0,10),
-    notes: 'Demande de démonstration — traitez-la puis purgez les données via Réglages.',
-    status:'recue', createdAt: nowISO(), updatedAt: nowISO(),
-    visit: null, quote: null, estimatorRef: null
-  };
-  db.requests.push(req);
-  db.messages.push({ id: uid('m'), threadId: req.id, from:'support',
-    text:'Merci ! Votre demande est bien reçue par DEC. Notre équipe vous contacte pour programmer la visite technique de votre logement. Vous recevrez votre devis ici, dans votre messagerie, et par e-mail.',
-    at: nowISO(), readClient:false, readSupport:true });
+  if(db) return db;
+  db = blankDB();
   save(db);
   return db;
+}
+
+/* ---------- Activation du backoffice (UNE seule fois) ----------
+   Code d'activation = garde-fou d'usage (documenté dans LISEZ-MOI.md).
+   Honnêteté : dans un site statique il est techniquement lisible dans
+   le code source ; quiconque l'utiliserait sur SON navigateur ne
+   créerait qu'un compte vide sur ses propres données locales. La vraie
+   sécurité (table admin + bcrypt + JWT) arrive avec le backend Vercel
+   — dossier dec-benin-backend/. */
+const SETUP_CODE = 'DEC-ACTIVER-2026';
+function adminExists(){
+  return db().users.some(function(u){ return u.role === 'admin'; });
+}
+function needsSetup(){ return !adminExists(); }
+async function setupAdmin(code, email, pass){
+  if(adminExists()) return { ok:false, error:'Le backoffice est déjà activé sur cet appareil. Connectez-vous.' };
+  if(String(code||'').trim() !== SETUP_CODE) return { ok:false, error:'Code d’activation incorrect.' };
+  const em = String(email||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { ok:false, error:'Adresse e-mail invalide.' };
+  if(String(pass||'').length < 12) return { ok:false, error:'Mot de passe : 12 caractères minimum (production).' };
+  const salt = uid('sl');
+  const u = { id: uid('u'), role:'admin', name:'DEC Support', email:em,
+    phone:(CFG.contact&&CFG.contact.phoneDisplay)||'',
+    salt:salt, passHash: await hashPass(pass, salt), createdAt: nowISO() };
+  db().users.push(u);
+  localStorage.setItem(SES_KEY, u.id);
+  commit({type:'auth'});
+  renderAuthUI();
+  return { ok:true, user:u };
 }
 
 let DB = null;
@@ -334,6 +340,26 @@ function acceptQuote(id){
   return r;
 }
 
+/* ---------- Déménagement terminé ----------
+   Dernière étape du parcours : DEC passe la demande à « termine »
+   via setStatus(id,'termine', message). Le client est notifié en
+   messagerie et son espace lui propose alors de laisser un avis
+   (voir espace-client.js). */
+
+/* ---------- Avis client (suivi local de la proposition) ----------
+   avisStatut : absent = pas encore proposé · 'refuse' = client a
+   décliné (on ne repropose jamais) · 'donne' = avis transmis
+   (API publiée, ou WhatsApp en mode dégradé sans backend).        */
+function setAvis(id, avisStatut, avisData){
+  const r = getRequest(id);
+  if(!r) return null;
+  r.avisStatut = avisStatut;
+  if(avisData) r.avisData = avisData;
+  r.updatedAt = nowISO();
+  commit({type:'avis'});
+  return r;
+}
+
 /* ---------- E-mail pré-rempli (démo) ---------- */
 /* Ligne inventaire « 1× Canapé 3 places, 4× Chaise… » avec quantités. */
 function invText(list){
@@ -523,7 +549,11 @@ function exportJson(){
 function purgeAll(){
   localStorage.removeItem(DB_KEY);
   localStorage.removeItem(SES_KEY);
-  return seed().then(function(nd){ DB = nd; commit({type:'purge'}); renderAuthUI(); });
+  DB = blankDB();
+  save(DB);
+  commit({type:'purge'});
+  renderAuthUI();
+  return Promise.resolve(DB);
 }
 
 /* ---------- Interface d'entête (Connexion / Mon espace / Administration) ---------- */
@@ -656,12 +686,13 @@ return {
   on: on, ready: function(){ return READY; },
   currentUser: currentUser, userById: userById, users: users,
   register: register, login: login, logout: logout,
+  needsSetup: needsSetup, setupAdmin: setupAdmin,
   changePassword: changePassword, updateProfile: updateProfile,
   createRequest: createRequest, getRequest: getRequest, listRequests: listRequests,
   setStatus: setStatus, cancelRequest: cancelRequest, deleteRequest: deleteRequest,
   confirmDialog: confirmDialog,
   scheduleVisit: scheduleVisit, markVisitDone: markVisitDone,
-  sendQuote: sendQuote, acceptQuote: acceptQuote,
+  sendQuote: sendQuote, acceptQuote: acceptQuote, setAvis: setAvis,
   mailtoVisit: mailtoVisit, mailtoQuote: mailtoQuote,
   mailtoRecap: mailtoRecap, mailtoRequest: mailtoRequest, invText: invText,
   sendMessage: sendMessage, listMessages: listMessages,
