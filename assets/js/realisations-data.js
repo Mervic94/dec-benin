@@ -1,91 +1,126 @@
 /* ============================================================
    DEC — DONNÉES « NOS RÉALISATIONS & AVIS CLIENTS »
-   realisations-data.js v1.0
+   realisations-data.js v2.0 (avis réels + système d'avis)
 
    ⚠️⚠️⚠️  À LIRE AVANT PUBLICATION  ⚠️⚠️⚠️
    TOUT le contenu de cette page se règle ICI, dans ce fichier.
    DRAFT_MODE contrôle l'affichage du bandeau « page en
    préparation » : true = bandeau visible, false = bandeau masqué.
-   ⚠️ État actuel : false (bandeau masqué). Les photos SVG, les
-   dates « Exemple — mois X » et les avis ci-dessous restent des
-   EXEMPLES tant qu'ils n'ont pas été remplacés : remettez
-   DRAFT_MODE à true tant que ce n'est pas fait, surtout avant
-   toute communication officielle ou présentation à un acheteur.
 
-   ── COMMENT REMPLIR ─────────────────────────────────────────
+   ── AVIS CLIENTS (v2.0) ────────────────────────────────────
+   • Les 6 avis ci-dessous sont de VRAIS retours clients fournis
+     par DEC (2017 → 2025). Ils s'affichent même sans backend :
+     c'est le contenu de réserve (fallback) de la page.
+   • Avec le backend Vercel (dec-benin-backend), les NOUVEAUX
+     avis arrivent automatiquement : après chaque déménagement
+     terminé, l'espace client propose au client de noter DEC
+     (1–5 étoiles) + texte ≤ 400 caractères + prénom/initiale.
+     Publication automatique après validation du ticket.
+     API : GET/POST /api/avis (voir README du backend).
+   • Réserve : la page realisations.html affiche les 6 avis les
+     plus récents ; la page avis.html liste tout (jusqu'à 1000).
+     Au 1001ᵉ avis, le plus ancien sort du registre et est
+     archivé automatiquement en CSV (table avis_archive +
+     export /api/avis/export, côté backend).
+   • Moyenne d'étoiles : affichée seulement à partir de 10 avis
+     notés (ANTÉRIEUREMENT : jamais inventée — les 6 avis de
+     réserve n'ont pas de note, ils s'affichent sans étoiles).
+
+   ── VIDÉOS : LA RÈGLE À CONNAÎTRE ──────────────────────────
+   Déposer un fichier .mp4 dans le dossier NE SUFFIT PAS :
+   il faut AUSSI écrire son chemin dans `src` ci-dessous.
+   Procédure pour chaque vidéo :
+     1. Enregistrez votre clip au format MP4 (H.264 + AAC),
+        1080p maximum, idéalement < 30 Mo, 15–45 secondes.
+        (Un .mov de iPhone ou un .webm ne se lit pas partout :
+         convertissez-le en MP4 avant de l'envoyer.)
+     2. Déposez-le dans  assets/images/realisations/
+        en le nommant  vid-01.mp4 … vid-04.mp4
+        (ou gardez votre nom, mais alors changez `src` ci-dessous).
+     3. Vérifiez sur la page /check-medias.html (outil inclus,
+        à supprimer avant la mise en vente du site).
+
+   ── COMMENT REMPLIR LE RESTE ───────────────────────────────
    1. PHOTOS  : déposez vos vraies photos dans
         assets/images/realisations/
       puis remplacez le chemin "…/real-01.svg" par votre fichier
       (ex. "…/real-01.jpg") dans la liste `gallery` ci-dessous.
-   2. VIDÉOS  : déposez vos fichiers .mp4 dans le même dossier,
-      mettez le chemin dans `src`, et un poster (image de
-      couverture) dans `poster`.
-   3. Avis    : remplacez les 6 exemples par de VRAIS retours
-      clients (avec leur accord). Prénom + initiale uniquement
-      (ex. « Aïcha K. ») — jamais de numéro de téléphone.
-   4. Chiffres : ajustez `stats` ci-dessous.
+      ⚠️ Si vos vraies photos sont DÉJÀ en ligne avec vos propres
+      noms de fichiers, GARDEZ vos chemins dans `gallery` :
+      ne modifiez pas ce bloc en recopiant ce fichier.
+   2. Chiffres : ajustez `stats` ci-dessous.
 
    ── COHÉRENCE DES CHIFFRES (IMPORTANT) ──────────────────────
-   La page d'accueil affiche déjà : 2500+ déménagements · 98 %
-   de clients satisfaits · 15+ ans d'expérience · réponse 24 h.
-   Gardez LES MÊMES chiffres ici, ou corrigez les deux pages
-   en même temps. Un acheteur vérifiera : un écart entre les
-   pages détruit la confiance (et fait chuter la valeur perçue
-   du business lors de la vente).
+   Chiffres RÉELS confirmés par DEC (2026) : 1500+ déménagements
+   · 85 % de clients satisfaits · 10+ ans d'expérience · réponse
+   sous 24 h. Ces chiffres figurent sur LA PAGE D'ACCUEIL et
+   ICI : gardez-les IDENTIQUES des deux côtés. Un écart entre
+   les pages détruit la confiance (et fait chuter la valeur
+   perçue du business lors de la vente).
 
    ── RAPPEL CONFORMITÉ (APDP — Bénin) ───────────────────────
    Un faux avis client présenté comme réel = pratique
    commerciale trompeuse, surtout dans une perspective de
-   vente du business. Ne publiez QUE des avis authentiques.
+   vente du business. Ne publiez QUE des avis authentiques,
+   avec l'accord de leurs auteurs.
    ============================================================ */
 
 window.DEC_REALISATIONS = {
 
   /* true  = bandeau « page en préparation » affiché + badges
             « Exemple » sur les avis (mode brouillon).
-     false = bandeau masqué : à réserver aux vraies données.
-     Remettez true si des exemples sont encore en place. */
+     false = bandeau masqué : les données ci-dessous sont réelles
+     (avis fournis par DEC) — le site doit être à false. */
   DRAFT_MODE: false,
 
-  /* ---- Chiffres affichés (alignés sur la page d'accueil) ---- */
+  /* ---- Chiffres affichés (RÉELS DEC 2026 — alignés sur l'accueil) ---- */
   stats: [
-    { n: 2500, suffix: "+",  fr: "déménagements réalisés",      en: "moves completed" },
-    { n: 98,   suffix: "%",  fr: "de clients satisfaits",       en: "satisfied clients" },
-    { n: 15,   suffix: "+",  fr: "années d'expérience",         en: "years of experience" },
+    { n: 1500, suffix: "+",  fr: "déménagements réalisés",      en: "moves completed" },
+    { n: 85,   suffix: "%",  fr: "de clients satisfaits",       en: "satisfied clients" },
+    { n: 10,   suffix: "+",  fr: "années d'expérience",         en: "years of experience" },
     { n: 24,   suffix: "h",  fr: "de réponse garantie",         en: "guaranteed reply" }
   ],
 
-  /* Badge affiché au-dessus de la section avis.
-     ⚠️ EXEMPLE : remplacez par votre vraie moyenne et votre
-     vrai nombre d'avis (ou supprimez la ligne pour masquer). */
-  avisBadge: { note: "4,9/5", count: 47 },
+  /* Badge au-dessus de la section avis.
+     SANS backend : `count` = nombre d'avis de réserve affichés.
+     AVEC backend : realisations.js remplace ce badge par les
+     chiffres réels de l'API (total + moyenne dès 10 avis notés).
+     `note` reste volontairement ABSENT : pas de moyenne tant que
+     l'API n'en fournit pas une (on n'invente jamais une note). */
+  avisBadge: { count: 6 },
 
-  /* ---- Galerie : 12 photos ----
-     cat : "res" | "bur" | "emb" | "inter"                          */
+  /* ---- Galerie : 12 photos RÉELLES de DEC ----
+     cat : "res" | "bur" | "emb" | "inter"
+     Fichiers : assets/images/realisations/real-01.jpg … real-12.jpg
+     (photos réelles fournies par DEC, intégrées le 12/12/2026). */
   gallery: [
-    { src: "assets/images/realisations/real-01.svg", cat: "res",   fr: "Villa 4 pièces — Fidjrossè",                en: "4-bedroom villa — Fidjrossè" },
-    { src: "assets/images/realisations/real-02.svg", cat: "res",   fr: "Appartement 2–3 pièces — Calavi",           en: "2–3 room apartment — Calavi" },
-    { src: "assets/images/realisations/real-03.svg", cat: "res",   fr: "Chargement camion dédié",                   en: "Loading the dedicated truck" },
-    { src: "assets/images/realisations/real-04.svg", cat: "bur",   fr: "Transfert de bureau — Cotonou centre",      en: "Office relocation — downtown Cotonou" },
-    { src: "assets/images/realisations/real-05.svg", cat: "bur",   fr: "Commerce & stock — déménagement pro",       en: "Shop & stock — business move" },
-    { src: "assets/images/realisations/real-06.svg", cat: "emb",   fr: "Emballage complet — vaisselle & fragiles",  en: "Full packing — dishes & fragile items" },
-    { src: "assets/images/realisations/real-07.svg", cat: "emb",   fr: "Calage & protection des meubles",           en: "Padding & furniture protection" },
-    { src: "assets/images/realisations/real-08.svg", cat: "emb",   fr: "Manutention spécialisée",                   en: "Specialized handling" },
-    { src: "assets/images/realisations/real-09.svg", cat: "inter", fr: "Cotonou → Parakou",                         en: "Cotonou → Parakou" },
-    { src: "assets/images/realisations/real-10.svg", cat: "inter", fr: "Cotonou → Porto-Novo",                      en: "Cotonou → Porto-Novo" },
-    { src: "assets/images/realisations/real-11.svg", cat: "res",   fr: "Livraison & installation",                  en: "Delivery & setup" },
-    { src: "assets/images/realisations/real-12.svg", cat: "inter", fr: "Abomey → Cotonou",                          en: "Abomey → Cotonou" }
+    { src: "assets/images/realisations/real-01.jpg", cat: "res",   fr: "Villa 4 pièces — Fidjrossè",                en: "4-bedroom villa — Fidjrossè" },
+    { src: "assets/images/realisations/real-02.jpg", cat: "res",   fr: "Appartement 2–3 pièces — Calavi",           en: "2–3 room apartment — Calavi" },
+    { src: "assets/images/realisations/real-03.jpg", cat: "res",   fr: "Chargement camion dédié",                   en: "Loading the dedicated truck" },
+    { src: "assets/images/realisations/real-04.jpg", cat: "bur",   fr: "Transfert de bureau — Cotonou centre",      en: "Office relocation — downtown Cotonou" },
+    { src: "assets/images/realisations/real-05.jpg", cat: "bur",   fr: "Commerce & stock — déménagement pro",       en: "Shop & stock — business move" },
+    { src: "assets/images/realisations/real-06.jpg", cat: "emb",   fr: "Manutention spécialisée — objet encombrant", en: "Specialized handling — bulky item" },
+    { src: "assets/images/realisations/real-07.jpg", cat: "emb",   fr: "Calage & protection des meubles",           en: "Padding & furniture protection" },
+    { src: "assets/images/realisations/real-08.jpg", cat: "emb",   fr: "Montage de meubles à l'arrivée",            en: "Furniture assembly on arrival" },
+    { src: "assets/images/realisations/real-09.jpg", cat: "inter", fr: "Cotonou → Parakou",                         en: "Cotonou → Parakou" },
+    { src: "assets/images/realisations/real-10.jpg", cat: "inter", fr: "Cotonou → Porto-Novo",                      en: "Cotonou → Porto-Novo" },
+    { src: "assets/images/realisations/real-11.jpg", cat: "res",   fr: "Livraison & installation",                  en: "Delivery & setup" },
+    { src: "assets/images/realisations/real-12.jpg", cat: "inter", fr: "Abomey → Cotonou",                          en: "Abomey → Cotonou" }
   ],
 
-  /* ---- Vidéos : 4 clips ----
-     src    : chemin du .mp4 (laisser "" tant que la vidéo
-              n'est pas prête : un cartel « à ajouter » s'affiche)
-     poster : image de couverture                                         */
+  /* ---- Vidéos : 4 clips (src RENSEIGNÉS) ----
+     src    : chemin du fichier vidéo. Laisser "" seulement si la
+              vidéo n'existe pas encore : la page affiche alors le
+              cartel « Vidéo à ajouter » au lieu du lecteur.
+     poster : image de couverture affichée avant la lecture.
+     Formats acceptés par le lecteur : .mp4 (recommandé, H.264 +
+     AAC — lisible partout), .webm et .mov en dépannage (le .mov
+     n'est pas lu par tous les navigateurs Android). */
   videos: [
-    { src: "", poster: "assets/images/realisations/vid-01.svg", cat: "video", fr: "Chargement express — plan large",     en: "Express loading — wide shot" },
-    { src: "", poster: "assets/images/realisations/vid-02.svg", cat: "video", fr: "Emballage & calage en action",         en: "Packing & padding in action" },
-    { src: "", poster: "assets/images/realisations/vid-03.svg", cat: "video", fr: "Déchargement & installation",          en: "Unloading & setup" },
-    { src: "", poster: "assets/images/realisations/vid-04.svg", cat: "video", fr: "Retour client après déménagement",     en: "Client feedback after the move" }
+    { src: "assets/images/realisations/vid-01.mp4", poster: "assets/images/realisations/vid-01.jpg", cat: "video", fr: "Chargement express — plan large",     en: "Express loading — wide shot" },
+    { src: "assets/images/realisations/vid-02.mp4", poster: "assets/images/realisations/vid-02.jpg", cat: "video", fr: "Emballage & calage en action",         en: "Packing & padding in action" },
+    { src: "assets/images/realisations/vid-03.mp4", poster: "assets/images/realisations/vid-03.jpg", cat: "video", fr: "Déchargement & installation",          en: "Unloading & setup" },
+    { src: "assets/images/realisations/vid-04.mp4", poster: "assets/images/realisations/vid-04.jpg", cat: "video", fr: "Retour client après déménagement",     en: "Client feedback after the move" }
   ],
 
   /* ---- Filtres de la galerie (ordre d'affichage) ---- */
@@ -98,58 +133,55 @@ window.DEC_REALISATIONS = {
     { id: "video",  fr: "Vidéos",                   en: "Videos" }
   ],
 
-  /* ---- Avis clients : 6 exemples À REMPLACER ----
-     ⚠️ EXEMPLES de présentation uniquement : tant qu'ils ne sont
-     pas remplacés par de vrais avis autorisés, gardez
-     DRAFT_MODE: true. Remplacez aussi les dates « Exemple — mois
-     X » par de vraies dates (ex. « 12/10/2026 »).
-     name : prénom + initiale (jamais de numéro ni d'adresse)
-     svc  : libellé du service réalisé                                */
+  /* ---- Avis clients : 6 avis RÉELS fournis par DEC ----
+     Champs :
+       name : nom affiché (prénom + initiale — jamais de numéro)
+       place : lieu (optionnel, uniquement si DEC l'a fourni)
+       date : libellé affiché tel quel (ex. « Octobre 2017 »)
+       note : 1–5 (optionnel — SEULEMENT si le client a donné une
+              note ; les avis de réserve n'en ont pas, la page
+              les affiche sans étoiles. Ne JAMAIS en inventer.)
+       fr   : citation EXACTE du client — on ne traduit pas la
+              citation en anglais : elle reste en français même
+              en mode EN (les mots du client ne s'inventent pas).
+     Ordre : du plus récent au plus ancien. */
   avis: [
     {
-      name: "Aïcha K.", place: "Godomey", date: "Exemple — mois 1",
-      svc: { fr: "Villa 4 pièces · Cotonou → Godomey", en: "4-bedroom villa · Cotonou → Godomey" },
-      fr: "Équipe arrivée à l'heure, tout a été emballé puis compté avec moi à l'arrivée. Rien ne manque. Le suivi WhatsApp entre le départ et l'arrivée, c'est vraiment rassurant.",
-      en: "The crew arrived on time, everything was packed and then counted with me on arrival. Nothing is missing. The WhatsApp updates between departure and arrival are really reassuring."
+      name: "Nonvidé S.", place: "", date: "Août 2025",
+      fr: "Chargement rapide, manutention prudente et installation impeccable à l'arrivée."
     },
     {
-      name: "Marc-A.", place: "Cotonou", date: "Exemple — mois 1",
-      svc: { fr: "Appartement 2 pièces · Fidjrossè", en: "2-room apartment · Fidjrossè" },
-      fr: "Devis reçu en quelques minutes sur WhatsApp, montant confirmé avant le jour J — aucun supplément surprise. Les meubles étaient calés et protégés comme des objets précieux.",
-      en: "Quote received within minutes on WhatsApp, amount confirmed before moving day — no surprise extra charges. The furniture was padded and protected like precious objects."
+      name: "Raoul A.", place: "", date: "Mars 2024",
+      fr: "Devis clair, délais respectés et personnel sérieux. Je recommande DEC."
     },
     {
-      name: "Fatou & Jean", place: "Abomey-Calavi", date: "Exemple — mois 2",
-      svc: { fr: "Emballage complet + déballage", en: "Full packing + unpacking" },
-      fr: "On n'a rien eu à faire : cartons, vaisselle, lit démonté et remonté. Le soir même on dormait chez nous. Merci à toute l'équipe pour la gentillesse.",
-      en: "We had nothing to do: boxes, dishes, bed taken apart and reassembled. That same evening we were sleeping in our home. Thanks to the whole team for their kindness."
+      name: "Antoinette D.", place: "", date: "Décembre 2020",
+      fr: "Tout s'est fait dans le calme et avec méthode. J'ai été bien accompagnée."
     },
     {
-      name: "Rodrigue A.", place: "Porto-Novo", date: "Exemple — mois 2",
-      svc: { fr: "Interurbain · Cotonou → Porto-Novo", en: "Inter-city · Cotonou → Porto-Novo" },
-      fr: "Camion dédié, départ et arrivée prévenus par message. Frigo et télé arrivés sans une rayure. Prix respecté au franc près.",
-      en: "Dedicated truck, departure and arrival announced by message. Fridge and TV arrived without a scratch. Price respected to the franc."
+      name: "Marie-Madeleine S.", place: "", date: "Juin 2019",
+      fr: "Accueil courtois, explications claires et équipe respectueuse de ma maison."
     },
     {
-      name: "Sarita O.", place: "Cotonou", date: "Exemple — mois 3",
-      svc: { fr: "Studio étudiant · Calavi", en: "Student studio · Calavi" },
-      fr: "Petit budget, traitement sérieux : c'est ce qui m'a frappée. Le déménagement a pris la matinée et chaque carton était à la bonne pièce.",
-      en: "Small budget, serious treatment: that's what struck me. The move took the morning and every box ended up in the right room."
+      name: "Alexia G.", place: "Calavi", date: "2018",
+      fr: "Emballage très soigné, surtout pour les objets fragiles. Un vrai travail de professionnels."
     },
     {
-      name: "Karim D.", place: "Parakou", date: "Exemple — mois 3",
-      svc: { fr: "Interurbain · Cotonou → Parakou", en: "Inter-city · Cotonou → Parakou" },
-      fr: "Un déménagement Cotonou–Parakou sans stress, ça existe. Inventaire photo au départ, même inventaire à l'arrivée, et une vraie personne joignable pendant tout le trajet.",
-      en: "A stress-free Cotonou–Parakou move does exist. Photo inventory at departure, same inventory on arrival, and a real person reachable the whole way."
+      name: "Rodrigue S.", place: "", date: "Octobre 2017",
+      fr: "Équipe ponctuelle et organisée. Mes meubles sont arrivés en parfait état."
     }
   ],
 
   /* Note affichée sous les avis (règles de publication).
-     ⚠️ Ne publier cette phrase que si elle est VRAIE chez DEC :
-     avis recueillis avec l'accord des clients, prénom +
-     initiale uniquement.                                       */
+     ⚠️ VRAI chez DEC : avis recueillis avec l'accord des clients,
+     prénom + initiale uniquement. Les NOUVEAUX avis laissés via
+     l'espace client sont publiés avec le consentement coché par
+     l'auteur lui-même (formulaire du système d'avis).            */
   avisNote: {
     fr: "Chaque avis est publié avec l'accord du client : prénom et initiale uniquement, jamais de numéro de téléphone ni d'adresse complète. Vous aussi, partagez votre retour après votre déménagement — il nous aide à progresser et rassure les futurs clients.",
     en: "Every review is published with the client's consent: first name and initial only, never a phone number or full address. You too can share your feedback after your move — it helps us improve and reassures future clients."
+  }
+};
+ too can share your feedback after your move — it helps us improve and reassures future clients."
   }
 };
