@@ -71,7 +71,7 @@ window.DEC_REALISATIONS = {
             « Exemple » sur les avis (mode brouillon).
      false = bandeau masqué : les données ci-dessous sont réelles
      (avis fournis par DEC) — le site doit être à false. */
-  DRAFT_MODE: false,
+  DRAFT_MODE: true,
 
   /* ---- Chiffres affichés (RÉELS DEC 2026 — alignés sur l'accueil) ---- */
   stats: [
