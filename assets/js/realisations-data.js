@@ -69,7 +69,7 @@ window.DEC_REALISATIONS = {
 
   /* true  = bandeau « page en préparation » affiché + badges
             « Exemple » sur les avis (mode brouillon).
-    false = bandeau masqué : les données ci-dessous sont réelles
+     false = bandeau masqué : les données ci-dessous sont réelles
      (avis fournis par DEC) — le site doit être à false. */
   DRAFT_MODE: false,
 
