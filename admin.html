@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Archivo:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=6">
+<link rel="stylesheet" href="assets/css/style.css?v=7">
 <script src="assets/js/config.js"></script>
 </head>
 <body data-page="admin" data-title-fr="Administration — Support DEC | Déménagement Express Cotonou">
@@ -29,6 +29,7 @@
   <symbol id="ic-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
   <symbol id="ic-clip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></g></symbol>
   <symbol id="ic-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 5-6"/></g></symbol>
+  <symbol id="ic-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2 1.2-6.8-5-4.9 6.9-1z"/></symbol>
   <symbol id="ic-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></symbol>
   <symbol id="ic-box" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></g></symbol>
   <symbol id="ic-fb" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></symbol>
@@ -56,6 +57,7 @@
         <a href="#" data-view="demandes" id="navDemandes"><svg class="ico"><use href="#ic-clip"/></svg><span data-en="Requests">Demandes</span> <span class="tr-unread" id="newBadge" hidden>0</span></a>
         <a href="#" data-view="messagerie"><svg class="ico"><use href="#ic-wa"/></svg><span data-en="Messaging">Messagerie</span> <span class="tr-unread" id="unreadBadge" hidden>0</span></a>
         <a href="#" data-view="clients"><svg class="ico"><use href="#ic-users"/></svg><span data-en="Clients">Clients</span></a>
+        <a href="#" data-view="avis"><svg class="ico"><use href="#ic-star"/></svg><span data-en="Public reviews">Avis publics</span></a>
         <a href="#" data-view="reglages"><svg class="ico"><use href="#ic-check"/></svg><span data-en="Settings">Réglages</span></a>
         <div class="bo-out"><a href="#" id="btnLogout"><svg class="ico"><use href="#ic-arr"/></svg><span data-en="Sign out">Déconnexion</span></a></div>
       </nav>
@@ -131,11 +133,39 @@
           <div class="bo-card" id="clientDetail" hidden></div>
         </section>
 
+        <!-- AVIS PUBLICS (API backend) -->
+        <section class="bo-view" id="view-avis" hidden>
+          <div class="bo-card">
+            <h2 data-en="Public client reviews">Avis clients publics</h2>
+            <p class="bo-sub" data-en="Reviews published automatically on the Réalisations and Avis pages (Vercel backend). Connect to the API to moderate: deleting a review archives it in the CSV export — nothing is lost.">Avis publiés automatiquement sur les pages Réalisations et Avis (backend Vercel). Connectez-vous à l'API pour modérer : la suppression d'un avis l'archive dans l'export CSV — rien n'est perdu.</p>
+            <div id="avisApiLogin" hidden>
+              <div class="bo-mini-form">
+                <b data-en="Connect to the DEC API">Se connecter à l'API DEC</b>
+                <p style="font-size:13px;color:var(--ink-soft)" data-en="This is the backend admin account (created once with the activation code, see the backend README). It can be different from this local admin session.">C'est le compte admin du backend (créé une fois avec le code d'activation, voir le README du backend). Il peut être différent de cette session admin locale.</p>
+                <div class="f-field" style="margin-top:10px"><label for="avEmail" data-en="Email">E-mail</label><input id="avEmail" type="email" autocomplete="username"></div>
+                <div class="f-field" style="margin-top:10px"><label for="avPass" data-en="Password">Mot de passe</label><input id="avPass" type="password" autocomplete="current-password"></div>
+                <div class="bo-actions" style="margin-top:12px">
+                  <button class="btn btn-solid" type="button" id="avLoginBtn" data-en="Connect">Se connecter</button>
+                </div>
+                <div class="bo-ko" id="avLoginErr" hidden style="margin-top:10px"></div>
+              </div>
+            </div>
+            <div id="avisApiPanel" hidden>
+              <div class="bo-actions" style="margin-bottom:14px">
+                <a class="bo-btn" id="avExport" href="api/avis/export" download>
+                  <svg class="ico"><use href="#ic-clip"/></svg><span data-en="Download CSV archive">Télécharger l'archive CSV</span></a>
+                <button class="bo-btn" type="button" id="avRefresh"><svg class="ico"><use href="#ic-clock"/></svg><span data-en="Refresh">Rafraîchir</span></button>
+              </div>
+              <div id="avisApiList"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- RÉGLAGES -->
         <section class="bo-view" id="view-reglages" hidden>
           <div class="bo-card">
             <h2 data-en="My password">Mon mot de passe</h2>
-            <p class="bo-sub" data-en="Change the demo admin password before going live.">Changez le mot de passe admin de démonstration avant la mise en service.</p>
+            <p class="bo-sub" data-en="Change your admin password regularly (12 characters min. recommended).">Changez votre mot de passe admin régulièrement (12 caractères minimum recommandés).</p>
             <form id="formPass" novalidate>
               <div class="f-grid" style="grid-template-columns:1fr 1fr;display:grid;gap:14px">
                 <div class="f-field" id="wPfOld">
@@ -156,20 +186,21 @@
             <div class="bo-ok" id="pwOk" hidden style="margin-top:12px" data-en="Password updated.">Mot de passe mis à jour.</div>
           </div>
           <div class="bo-card">
-            <h2 data-en="Data (demo)">Données (démonstration)</h2>
-            <p class="bo-sub" data-en="Everything is stored locally in this browser (localStorage). Export a backup or reset the demo.">Tout est stocké localement dans ce navigateur (localStorage). Exportez une sauvegarde ou réinitialisez la démo.</p>
+            <h2 data-en="Local data">Données locales</h2>
+            <p class="bo-sub" data-en="Everything is stored locally in this browser (localStorage). Export a backup or permanently delete this device's data.">Tout est stocké localement dans ce navigateur (localStorage). Exportez une sauvegarde ou effacez définitivement les données de cet appareil.</p>
             <div class="bo-actions">
               <button class="bo-btn" type="button" id="btnExport"><svg class="ico"><use href="#ic-clip"/></svg><span data-en="Export JSON backup">Exporter la sauvegarde JSON</span></button>
-              <button class="bo-btn ghost" type="button" id="btnPurge"><svg class="ico"><use href="#ic-clock"/></svg><span data-en="Reset demo data">Réinitialiser les données de démo</span></button>
+              <button class="bo-btn ghost" type="button" id="btnPurge"><svg class="ico"><use href="#ic-clock"/></svg><span data-en="Reset local data">Réinitialiser les données locales</span></button>
             </div>
             <div class="bo-ok" id="rgOk" hidden style="margin-top:12px"></div>
           </div>
           <div class="bo-card">
             <h2 data-en="Production (reminder)">Production (rappel)</h2>
             <p style="font-size:14px;color:var(--ink-soft);line-height:1.65">
-              Cette interface fonctionne en local, sans serveur : parfaite pour la démonstration et la vente du site.
-              Avant exploitation réelle, brancher un backend (Netlify Functions + base de données + envoi d'e-mails)
-              pour que comptes, demandes et devis soient partagés entre tous les appareils — voir LISEZ-MOI.md §7.
+              Cette interface fonctionne en local, dans <b>ce</b> navigateur : c'est votre CRM personnel.
+              Les demandes envoyées depuis le site vous arrivent par e-mail — et directement en base
+              de données une fois le backend Vercel branché (dossier <b>dec-benin-backend/</b>).
+              Pour des comptes et des demandes partagés entre tous les appareils, voir LISEZ-MOI.md §7.
             </p>
           </div>
         </section>
@@ -188,7 +219,7 @@
 </div>
 
 <script src="assets/js/main.js?v=4" defer></script>
-<script src="assets/js/store.js?v=3" defer></script>
-<script src="assets/js/admin.js?v=3" defer></script>
+<script src="assets/js/store.js?v=5" defer></script>
+<script src="assets/js/admin.js?v=5" defer></script>
 </body>
 </html>
