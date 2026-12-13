@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Archivo:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=6">
+<link rel="stylesheet" href="assets/css/style.css?v=7">
 <script src="assets/js/config.js"></script>
 </head>
 <body data-page="connexion" data-title-fr="Connexion — Espace client DEC | Déménagement Express Cotonou">
@@ -55,9 +55,10 @@
         <span data-en="Create your account (or sign in) and your volume estimate will be pre-filled in your request.">Créez votre compte (ou connectez-vous) et votre estimation de volume sera pré-remplie dans votre demande.</span>
       </div>
 
-      <div class="auth-tabs" role="tablist" aria-label="Connexion ou inscription">
+      <div class="auth-tabs has-3" role="tablist" aria-label="Connexion, inscription ou activation">
         <button type="button" id="tabLogin" class="on" data-en="Sign in">Se connecter</button>
         <button type="button" id="tabSignup" data-en="Create an account">Créer un compte</button>
+        <button type="button" id="tabSetup" hidden data-en="Activate">Activer</button>
       </div>
 
       <div class="bo-ko" id="authErr" hidden></div>
@@ -119,14 +120,35 @@
         <p class="auth-alt"><span data-en="Already registered?">Déjà inscrit ?</span> <button type="button" id="goLogin" data-en="Sign in">Se connecter</button></p>
       </section>
 
-      <details class="demo-creds">
-        <summary data-en="Demo accounts (for testing)">Comptes de démonstration (pour tester)</summary>
-        <p style="margin-top:8px">
-          <b data-en="Support / admin:">Support / admin :</b> <code>support@dec-benin.com</code> · <code>DEC-admin2026</code><br>
-          <b data-en="Client:">Client :</b> <code>client@demo.bj</code> · <code>demo1234</code>
-        </p>
-        <p style="margin-top:6px;font-size:12px" data-en="These local demo accounts are documented in LISEZ-MOI.md — change the admin password in Settings before going live.">Ces comptes locaux de démonstration sont documentés dans LISEZ-MOI.md — changez le mot de passe admin dans Réglages avant la mise en service.</p>
-      </details>
+      <!-- ===== ACTIVATION BACKOFFICE (une seule fois, production) ===== -->
+      <section id="panelSetup" aria-label="Activation du backoffice" hidden>
+        <div class="setup-note">
+          <b data-en="First time here?">Première visite ?</b>
+          <span data-en="Activate the DEC back-office once on this device: DEC activation code + your email + a strong password (12 characters min.). The code is provided in LISEZ-MOI.md and by DEC support.">Activez le backoffice DEC une seule fois sur cet appareil : code d'activation DEC + votre e-mail + un mot de passe fort (12 caractères minimum). Le code est fourni dans le LISEZ-MOI.md et par le support DEC.</span>
+        </div>
+        <form id="formSetup" novalidate>
+          <div class="f-field" id="wSuCode">
+            <label for="suCode" data-en="Activation code *">Code d'activation <em>*</em></label>
+            <input id="suCode" type="text" autocomplete="off" placeholder="DEC-…">
+            <span class="f-err" data-en="Code required.">Code requis.</span>
+          </div>
+          <div class="f-field" id="wSuEmail">
+            <label for="suEmail" data-en="Admin email *">E-mail admin <em>*</em></label>
+            <input id="suEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" required>
+            <span class="f-err" data-en="Invalid email.">E-mail invalide.</span>
+          </div>
+          <div class="f-field" id="wSuPass">
+            <label for="suPass" data-en="Password * (12 characters min.)">Mot de passe <em>*</em> (12 caractères min.)</label>
+            <div class="pass-line">
+              <input id="suPass" type="password" autocomplete="new-password" placeholder="••••••••••••" required>
+              <button type="button" class="pass-toggle" data-toggle-pass="suPass" data-en="Show">Voir</button>
+            </div>
+            <span class="f-err" data-en="12 characters minimum.">12 caractères minimum.</span>
+          </div>
+          <button class="btn btn-solid" type="submit" style="width:100%;margin-top:6px" data-en="Activate the DEC back-office">Activer le backoffice DEC</button>
+        </form>
+        <p class="auth-alt"><span data-en="Already activated?">Déjà activé ?</span> <button type="button" id="goLoginFromSetup" data-en="Sign in">Se connecter</button></p>
+      </section>
     </div>
   </div>
 </main>
@@ -140,7 +162,7 @@
 </div>
 
 <script src="assets/js/main.js?v=4" defer></script>
-<script src="assets/js/store.js?v=3" defer></script>
-<script src="assets/js/connexion.js?v=2" defer></script>
+<script src="assets/js/store.js?v=5" defer></script>
+<script src="assets/js/connexion.js?v=3" defer></script>
 </body>
 </html>
