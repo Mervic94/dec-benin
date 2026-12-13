@@ -1,0 +1,20 @@
+{
+  "name": "dec-benin",
+  "version": "2.6.0",
+  "description": "Déménagement Express Cotonou - Site web officiel",
+  "private": true,
+  "scripts": {
+    "postinstall": "echo 'Dependencies installed successfully'",
+    "build": "echo 'Static HTML site - no build step required'"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^1.0.0"
+  },
+  "keywords": [
+    "demenagement",
+    "cotonou",
+    "benin"
+  ],
+  "author": "DEC",
+  "license": "UNLICENSED"
+}
