@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Diagnostic médias — DEC (outil temporaire)</title>
+<!-- ============================================================
+     check-medias.html — OUTIL DE DIAGNOSTIC TEMPORAIRE (v1.0)
+     Vérifie que chaque photo / poster / vidéo référencé dans
+     realisations-data.js existe et se charge réellement.
+
+     UTILISATION
+     1. Déposez ce fichier À LA RACINE du site (à côté de
+        realisations.html) et redéployez, puis ouvrez
+        https://VOTRE-SITE/check-medias.html
+     2. Tout doit être VERT. Une ligne rouge = fichier absent,
+        mal nommé ou format non lisible (voir le conseil affiché).
+     3. ⚠️ SUPPRIMEZ CE FICHIER avant la mise en vente / la
+        communication officielle du site.
+     ============================================================ -->
+<style>
+  :root{--brand:#8C1D18;--gold:#F2C14E;--ink:#1C1412;--soft:#6B5E58;--line:#E8DFD8;--ok:#1E7A3C;--ko:#B3261E;--warn:#9A6A00}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:#FAF6F1;line-height:1.55;padding:32px 16px 64px}
+  .wrap{max-width:860px;margin:0 auto}
+  h1{font-size:26px;margin-bottom:6px}
+  .sub{color:var(--soft);margin-bottom:22px;font-size:14.5px}
+  .banner{background:#FFF3CD;border:1px solid #EAD28A;border-radius:10px;padding:12px 16px;font-size:14px;margin-bottom:20px}
+  .summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  .pill{border-radius:999px;padding:8px 18px;font-weight:bold;font-size:14px;background:#fff;border:1px solid var(--line)}
+  .pill.ok{color:var(--ok);border-color:var(--ok)}
+  .pill.ko{color:var(--ko);border-color:var(--ko)}
+  .pill.warn{color:var(--warn);border-color:var(--warn)}
+  h2{font-size:18px;margin:26px 0 10px;border-bottom:2px solid var(--brand);padding-bottom:6px}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);font-size:13.5px}
+  th{background:var(--brand);color:#fff;text-align:left;padding:9px 12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+  td.path{font-family:monospace;font-size:12px;word-break:break-all;color:var(--soft)}
+  .st{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:bold;font-size:12px;white-space:nowrap}
+  .st.ok{background:#E5F4EA;color:var(--ok)}
+  .st.ko{background:#FBE9E7;color:var(--ko)}
+  .st.warn{background:#FFF3CD;color:var(--warn)}
+  .st.wait{background:#eee;color:var(--soft)}
+  .adv{font-size:12.5px;color:var(--soft);margin-top:2px}
+  .rules{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;font-size:14px;margin-top:26px}
+  .rules li{margin:6px 0 6px 18px}
+  code{background:var(--line);border-radius:4px;padding:1px 5px;font-size:.92em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Diagnostic des médias — page Réalisations</h1>
+  <p class="sub">Vérification de chaque fichier photo / poster / vidéo référencé dans <code>assets/js/realisations-data.js</code>, testé dans votre navigateur, exactement comme le fera la page du site.</p>
+
+  <div class="banner"><b>Outil temporaire.</b> Une fois tout au vert, supprimez ce fichier (<code>check-medias.html</code>) avant la mise en vente du site.</div>
+
+  <div class="summary" id="summary">
+    <span class="pill wait">Test en cours…</span>
+  </div>
+
+  <h2>Vidéos (les 4 clips)</h2>
+  <table><thead><tr><th>Statut</th><th>Vidéo</th><th>Chemin testé</th><th>Détail</th></tr></thead><tbody id="tbVideos"></tbody></table>
+
+  <h2>Posters des vidéos (images de couverture)</h2>
+  <table><thead><tr><th>Statut</th><th>Poster</th><th>Chemin testé</th><th>Détail</th></tr></thead><tbody id="tbPosters"></tbody></table>
+
+  <h2>Photos de la galerie (12 tuiles)</h2>
+  <table><thead><tr><th>Statut</th><th>Photo</th><th>Chemin testé</th><th>Détail</th></tr></thead><tbody id="tbGallery"></tbody></table>
+
+  <div class="rules">
+    <b>Rappels — les 3 règles pour qu'une vidéo joue :</b>
+    <ul>
+      <li><b>Le chemin doit être écrit dans <code>src</code></b> du bloc <code>videos</code> dans <code>realisations-data.js</code>. Déposer le fichier dans le dossier ne suffit pas.</li>
+      <li><b>Format MP4 (H.264 + AAC)</b>, 1080p max, idéalement &lt; 30 Mo. Un <code>.mov</code> d'iPhone ou un <code>.webm</code> ne se lit pas sur tous les téléphones : convertissez-le d'abord (ex. via l'application WhatsApp qui compresse déjà en MP4, ou un convertisseur en ligne).</li>
+      <li><b>Les clips « VIDÉO TEST »</b> actuellement en place ne sont que des démonstrations : remplacez chaque <code>vid-0X.mp4</code> par votre vraie vidéo <b>en gardant le même nom de fichier</b> (ou mettez à jour <code>src</code>).</li>
+    </ul>
+  </div>
+</div>
+
+<script src="assets/js/realisations-data.js?v=3"></script>
+<script>
+(function(){
+'use strict';
+var D = window.DEC_REALISATIONS || { gallery:[], videos:[] };
+var counts = { ok:0, ko:0, warn:0 };
+var total = 0;
+
+function badge(state, label){
+  return '<span class="st '+state+'">'+label+'</span>';
+}
+function row(tbody, state, label, name, path, detail){
+  var tr = document.createElement('tr');
+  tr.innerHTML = '<td>'+badge(state,label)+'</td><td><b>'+name+'</b></td>'+
+                 '<td class="path">'+(path||'—')+'</td><td>'+detail+'</td>';
+  tbody.appendChild(tr);
+}
+function summary(){
+  var s = document.getElementById('summary');
+  s.innerHTML =
+    '<span class="pill ok">'+counts.ok+' OK</span>'+
+    '<span class="pill ko">'+counts.ko+' en échec</span>'+
+    '<span class="pill warn">'+counts.warn+' à vérifier</span>'+
+    '<span class="pill">'+total+' éléments testés</span>';
+}
+function bump(state){ total++; counts[state==='ok'?'ok':(state==='ko'?'ko':'warn')]++; summary(); }
+
+/* Taille du fichier via HEAD (fonctionne en http/https ; ignoré en file://) */
+function headSize(path, cb){
+  if(location.protocol.indexOf('http')!==0){ cb(null); return; }
+  fetch(path, {method:'HEAD'}).then(function(r){
+    var len = r.headers.get('content-length');
+    cb(r.ok && len ? parseInt(len,10) : null);
+  }).catch(function(){ cb(null); });
+}
+function mo(n){ return (n/1048576).toFixed(1)+' Mo'; }
+
+/* --- Test d'une image (photo ou poster) --- */
+function testImage(tbody, name, path, isPoster){
+  if(!path){
+    bump('warn');
+    row(tbody,'warn','Non renseigné',name,'—',
+      isPoster ? 'Aucun poster : la tuile affichera un cadre sombre. Ajoutez une image de couverture.'
+               : 'Chemin vide dans realisations-data.js.');
+    return;
+  }
+  var done = false;
+  var im = new Image();
+  im.onload = function(){
+    done = true;
+    headSize(path, function(size){
+      var detail = 'Chargée ('+im.naturalWidth+'×'+im.naturalHeight+(size?' · '+mo(size):'')+')';
+      if(size && size > 5242880){
+        bump('warn');
+        row(tbody,'warn','Lourd',name,path,detail+' — pensez à compresser (idéalement < 2 Mo par photo).');
+      } else {
+        bump('ok');
+        row(tbody,'ok','OK',name,path,detail);
+      }
+    });
+  };
+  im.onerror = function(){
+    if(done) return; done = true;
+    bump('ko');
+    row(tbody,'ko','INTROUVABLE',name,path,
+      'Le fichier ne se charge pas à ce chemin. Vérifiez le nom exact du fichier (majuscules/extension) et qu\u2019il est bien dans <code>assets/images/realisations/</code>.');
+  };
+  im.src = path;
+  setTimeout(function(){ if(!done){ done=true; bump('warn'); row(tbody,'warn','Trop lent',name,path,'Pas de réponse en 12 s — vérifiez votre connexion ou le déploiement.'); } }, 12000);
+}
+
+/* --- Test d'une vidéo : tentative réelle de lecture --- */
+function testVideo(tbody, name, path){
+  if(!path){
+    bump('warn');
+    row(tbody,'warn','Non renseigné',name,'—',
+      'C\u2019EST LA CAUSE CLASSIQUE DU BUG : le fichier peut exister dans le dossier, mais tant que son chemin n\u2019est pas écrit dans <code>src</code> (bloc <code>videos</code> de realisations-data.js), la page n\u2019affiche pas de lecteur.');
+    return;
+  }
+  var done = false;
+  var v = document.createElement('video');
+  v.preload = 'metadata'; v.muted = true;
+  v.addEventListener('loadeddata', function(){
+    if(done) return; done = true;
+    headSize(path, function(size){
+      var detail = 'Lisible — durée '+v.duration.toFixed(1)+' s'+(size?' · '+mo(size):'');
+      if(size && size > 31457280){
+        bump('warn');
+        row(tbody,'warn','Trop lourd',name,path,detail+' — compressez en dessous de 30 Mo (les visiteurs béninois paient le data).');
+      } else {
+        bump('ok');
+        row(tbody,'ok','OK',name,path,detail);
+      }
+    });
+  });
+  v.addEventListener('error', function(){
+    if(done) return; done = true;
+    bump('ko');
+    row(tbody,'ko','PAS LISIBLE',name,path,
+      'Fichier absent à ce chemin OU format non supporté par ce navigateur. Format requis : <b>MP4 (H.264 + AAC)</b>. Un .mov d\u2019iPhone ou un .webm échoue sur certains téléphones.');
+  });
+  v.src = path;
+  setTimeout(function(){ if(!done){ done=true; bump('warn'); row(tbody,'warn','Trop lent',name,path,'Pas de réponse en 12 s — réseau lent ou fichier non déployé.'); } }, 12000);
+}
+
+/* --- Lancement --- */
+var tbV = document.getElementById('tbVideos');
+var tbP = document.getElementById('tbPosters');
+var tbG = document.getElementById('tbGallery');
+(D.videos||[]).forEach(function(vd, i){
+  testVideo(tbV, 'Vidéo '+(i+1)+' — '+vd.fr, vd.src);
+  testImage(tbP, 'Poster '+(i+1), vd.poster, true);
+});
+(D.gallery||[]).forEach(function(g, i){
+  testImage(tbG, 'Photo '+(i+1)+' — '+g.fr, g.src, false);
+});
+if(!(D.videos||[]).length && !(D.gallery||[]).length){
+  document.getElementById('summary').innerHTML = '<span class="pill ko">Aucune donnée trouvée : realisations-data.js est-il chargé ?</span>';
+}
+})();
+</script>
+</body>
+</html>
