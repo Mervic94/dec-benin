@@ -1,8 +1,10 @@
 /* ============================================================
-   DEC — Design system v2 (finale)
+   DEC — Design system v2 (finale) — style.css v7
    Blanc propre · bordeaux #8C1D18 · or #E9A70C
    Corps 16px · boutons tactiles 48px · ombres douces
    Cascade commune→arrondissement→quartier intégrée
+   v7 : header compact responsive (plus de débordement 861–1500px),
+        écran « Activer le backoffice DEC », styles .demo-creds retirés
    ============================================================ */
 :root{
   --brand:#8C1D18;
@@ -102,7 +104,36 @@ section{scroll-margin-top:92px}
 .mobile-nav a{font-family:var(--disp);font-weight:600;font-size:clamp(24px,6.5vw,38px);line-height:1.25;display:flex;align-items:baseline;gap:14px}
 .mobile-nav a small{font-family:var(--mono);font-size:11px;color:var(--gold)}
 .mobile-nav a:hover,.mobile-nav a:active{color:var(--gold)}
-@media (max-width:520px){.logo-txt span{display:none}.site-head .btn-head.btn-solid{display:none}}
+/* --- Header compact — mesures réelles (logo 276 · nav 574 · droite 468 px)
+   : le contenu complet ne tient pas dans un wrap 1200 px, on élargit le
+   wrap de l'entête à 1440 et on replie dans l'ordre : téléphone (jamais
+   dans l'entête — il reste au menu burger, barre mobile, footer),
+   sous-titre du logo (≤1420), nav → burger (≤1220), CTA (≤600). --- */
+.head-in{min-width:0}
+.site-head .wrap{max-width:1440px;padding:0 clamp(16px,2.5vw,36px)}
+.site-head .head-tel{display:none}
+@media (max-width:1420px){
+  .logo-txt span{display:none}
+}
+@media (max-width:1220px){
+  .main-nav{display:none}
+  .burger{display:block}
+  .head-right{margin-left:auto}
+  .head-in{gap:14px}
+  .head-right{gap:8px}
+  .btn-head{padding:10px 14px}
+}
+@media (max-width:600px){
+  .site-head .btn-head.btn-solid{display:none}
+  .site-head .btn-head.btn-wa{display:none} /* WhatsApp déjà en barre mobile */
+  .btn-head{padding:10px 12px;font-size:13px}
+  .logo{gap:9px}
+  .logo-tile{width:38px;height:38px;border-radius:10px}
+  .logo-txt b{font-size:18px}
+  .lang-btn{width:38px;height:38px}
+  .burger{width:42px;height:42px}
+  .head-right{gap:6px}
+}
 
 /* ============ HERO ============ */
 .hero{padding:clamp(44px,6vw,80px) 0 0;position:relative}
@@ -772,9 +803,9 @@ footer{position:relative;background:var(--brand-deep);color:#fff;padding-top:cla
 
 /* ============================================================
    ESPACE CLIENT & ADMINISTRATION (backoffice) — connexion.html,
-   espace-client.html, admin.html. Données de démonstration en
-   local (localStorage) via assets/js/store.js. Même design
-   system que le reste du site.
+   espace-client.html, admin.html. Données locales (localStorage)
+   via assets/js/store.js — activation admin au premier usage.
+   Même design system que le reste du site.
    ============================================================ */
 
 /* ---- Coquille commune ---- */
@@ -883,9 +914,11 @@ footer{position:relative;background:var(--brand-deep);color:#fff;padding-top:cla
 .pass-line{display:flex;gap:8px;align-items:stretch}
 .pass-line input{flex:1}
 .pass-toggle{border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:11px;font-weight:700;min-height:48px;background:#fff}
-.demo-creds{margin-top:18px;border:1.5px dashed var(--line);border-radius:12px;padding:12px 16px;font-size:13px;color:var(--ink-soft)}
-.demo-creds summary{cursor:pointer;font-weight:700;color:var(--ink)}
-.demo-creds code{font-family:var(--mono);font-size:12px;background:var(--cream);border-radius:6px;padding:1px 6px}
+/* Écran « Activer le backoffice DEC » (une seule fois, production) */
+.auth-tabs button[hidden]{display:none}
+.auth-tabs.has-3{grid-template-columns:1fr 1fr 1fr}
+.setup-note{background:var(--brand-soft);border:1.5px dashed var(--brand);border-radius:12px;padding:12px 16px;font-size:13.5px;line-height:1.6;margin-bottom:16px}
+.setup-note b{color:var(--brand)}
 
 /* ---- Alerts ---- */
 .bo-ok{background:var(--green-soft);border:1.5px solid var(--green);color:#137A41;border-radius:12px;padding:14px 16px;font-size:14px;font-weight:600}
