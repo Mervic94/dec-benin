@@ -182,6 +182,3 @@ window.DEC_REALISATIONS = {
     en: "Every review is published with the client's consent: first name and initial only, never a phone number or full address. You too can share your feedback after your move — it helps us improve and reassures future clients."
   }
 };
- too can share your feedback after your move — it helps us improve and reassures future clients."
-  }
-};
