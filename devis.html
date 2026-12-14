@@ -117,7 +117,7 @@
     </div>
     <div class="draft-banner" id="draftBanner" hidden>
       <svg class="ico" style="width:17px;height:17px"><use href="#ic-check"/></svg>
-      <p><b data-en="Your trip from the homepage has been carried over — keep going below.">Votre trajet saisi à l’accueil a été repris — continuez ci-dessous.</b>
+      <p><b data-en="Your trip from the homepage has been carried over — keep going below.">Votre trajet saisi à l'accueil a été repris — continuez ci-dessous.</b>
       <span class="db-route">—</span></p>
       <button type="button" class="db-close" aria-label="Fermer"><svg class="ico" style="width:13px;height:13px"><use href="#ic-x"/></svg></button>
     </div>
@@ -152,8 +152,8 @@
           </p>
           <p class="dist-note" data-en="Estimated road distances — indicative amounts, confirmed by DEC.">Distances routières estimées — montants indicatifs, confirmés par DEC.</p>
           <div class="map-wrap rv" style="--d:.08s">
-            <p class="map-fallback" data-en="Interactive map — pickup (D) and drop-off (A) are located automatically; drag the pins to fine-tune.">Carte interactive — le départ (D) et l’arrivée (A) sont localisés automatiquement d’après les champs ci-dessus&nbsp;; faites glisser les repères pour ajuster au besoin.</p>
-            <div id="decMap" role="img" aria-label="Carte des lieux de départ et d’arrivée"></div>
+            <p class="map-fallback" data-en="Interactive map — pickup (D) and drop-off (A) are located automatically; drag the pins to fine-tune.">Carte interactive — le départ (D) et l'arrivée (A) sont localisés automatiquement d'après les champs ci-dessus&nbsp;; faites glisser les repères pour ajuster au besoin.</p>
+            <div id="decMap" role="img" aria-label="Carte des lieux de départ et d'arrivée"></div>
             <div class="map-bar">
               <button type="button" class="map-btn" id="mapFit">
                 <svg class="ico" style="width:14px;height:14px"><use href="#ic-route"/></svg>
@@ -166,7 +166,7 @@
         </div>
         <div class="q-block rv" style="--d:.09s">
           <span class="q-label"><i>B-2/</i> <span data-en="Detailed inventory">Inventaire détaillé</span></span>
-          <p class="inv-note" data-en="Tap + on your items — the total volume refines the estimate automatically. Choosing a home in A/ loads its standard inventory.">Appuyez sur + sur vos objets — le volume total affine l’estimation automatiquement. Choisir un logement en A/ charge l’inventaire type correspondant.</p>
+          <p class="inv-note" data-en="Tap + on your items — the total volume refines the estimate automatically. Choosing a home in A/ loads its standard inventory.">Appuyez sur + sur vos objets — le volume total affine l'estimation automatiquement. Choisir un logement en A/ charge l'inventaire type correspondant.</p>
           <div class="inv-tabs" id="invTabs" role="tablist" aria-label="Pièces à inventorier"></div>
           <div id="invPanels"></div>
           <div class="inv-foot">
@@ -174,7 +174,7 @@
             <div class="inv-actions">
               <button type="button" class="inv-btn" id="invPresetBtn">
                 <svg class="ico" style="width:14px;height:14px"><use href="#ic-clip"/></svg>
-                <span data-en="Load standard inventory">Charger l’inventaire type</span>
+                <span data-en="Load standard inventory">Charger l'inventaire type</span>
               </button>
               <button type="button" class="inv-btn ghost" id="invReset">
                 <span data-en="Reset">Réinitialiser</span>
@@ -435,6 +435,7 @@
 <script src="assets/vendor/leaflet/leaflet.js" defer></script>
 <script src="assets/js/dec-map.js?v=1" defer></script>
 <script src="assets/js/inventory.js?v=2" defer></script>
-<script src="assets/js/estimator.js?v=8" defer></script>
+<script src="assets/js/supabase-config.js?v=1"></script>
+<script src="assets/js/estimator.js?v=9" defer></script>
 </body>
 </html>
