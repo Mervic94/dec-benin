@@ -682,6 +682,7 @@ function boot(){
           return { id:it.id, fr:it.fr, en:it.en, vol:it.vol, qty:it.qty };
         }),
         express: s.express,
+        total: s.total,   /* montant estimé FCFA — colonne estimated_price */
         opts: s.opts.slice(),
         dateWanted: date, dateTxt: dateTxt,
         slot: slotEl ? slotEl.value : '',
@@ -744,18 +745,78 @@ function boot(){
         }catch(err){ return null; }
       }
 
+      /* Enregistrement CRM (Supabase) : insère la demande dans la table
+         quote_requests AVANT toute redirection. En cas d'échec (réseau,
+         maintenance, garde anti-spam) : retour 'ko' et le parcours
+         habituel (backend Vercel puis mailto) continue — RIEN n'est
+         jamais bloqué pour le client. */
+      async function saveDevisToSupabase(rec){
+        try{
+          const SB = window.DEC_SUPABASE;
+          if(!SB || !SB.url || !SB.anonKey || typeof fetch !== 'function') return 'off';
+          const m3 = parseFloat(String(rec.invVol || rec.vol || '')
+            .replace(/[^\d.,]/g,'').replace(',','.')) || null;
+          const row = {
+            reference:       rec.ref || null,
+            client_name:     rec.name,
+            phone:           rec.phone,
+            departure_city:  rec.fromTxt || '—',
+            arrival_city:    rec.toTxt || '—',
+            service_type:    rec.express === false ? 'flex' : 'express',
+            estimated_price: (typeof rec.total === 'number') ? Math.round(rec.total) : 0,
+            estimated_volume:m3,
+            details: {
+              service:      rec.express === false ? 'flex' : 'express',
+              vol:          rec.invVol || rec.vol || '',
+              options:      rec.opts || [],
+              inventaire:   rec.inventory || [],
+              dateWanted:   rec.dateWanted || '',
+              slot:         rec.slot || '',
+              km:           (typeof rec.km === 'number') ? rec.km : null,
+              intl:         !!rec.intl,
+              housingLabel: rec.housingLabel || '',
+              fromFloor:    rec.fromFloor || '',
+              toFloor:      rec.toFloor || '',
+              liftTxt:      rec.liftTxt || '',
+              totalQty:     rec.totalQty || 0,
+              langue:       loc()
+            }
+          };
+          const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 6000) : null;
+          const res = await fetch(SB.url + '/rest/v1/quote_requests', {
+            method:'POST',
+            headers:{
+              'Content-Type': 'application/json',
+              'apikey': SB.anonKey,
+              'Authorization': 'Bearer ' + SB.anonKey,
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify(row),
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if(timer) clearTimeout(timer);
+          return res.ok ? 'ok' : 'ko';
+        }catch(err){ return 'ko'; }
+      }
+
       const okBox = document.getElementById('fOk');
       if(btnGo) btnGo.disabled = true;
-      const apiRes = await postDevis();
+      /* Backend Vercel + CRM Supabase en parallèle : les deux tentatives
+         sont bornées par leur timeout, aucune ne bloque l'autre. */
+      const outcomes = await Promise.all([postDevis(), saveDevisToSupabase(rc)]);
+      const apiRes = outcomes[0];
+      const sbOk   = outcomes[1] === 'ok';
 
-      if(apiRes && okBox){
-        /* Succès backend : demande en base + e-mails automatiques partis. */
+      if((apiRes || sbOk) && okBox){
+        /* Succès : demande enregistrée (CRM et/ou backend) — l'équipe DEC
+           la voit arriver, pas d'étape supplémentaire pour le client. */
         okBox.innerHTML = '<svg class="ico"><use href="#ic-check"/></svg><span><b>'
           + (isEn() ? 'Request sent — reference ' : 'Demande transmise — référence ')
-          + esc(apiRes.ref || REF) + '.</b><br>'
+          + esc((apiRes && apiRes.ref) || REF) + '.</b><br>'
           + (isEn()
             ? 'Thank you! The DEC team will call you back on WhatsApp within about 30 minutes. '
-            : 'Merci ! L’équipe DEC vous rappelle sur WhatsApp d’ici une trentaine de minutes. ')
+            : 'Merci ! Léquipe DEC vous rappelle sur WhatsApp d’ici une trentaine de minutes. ')
           + '<a href="' + (logged ? 'espace-client.html#nouvelle' : 'connexion.html#inscription') + '">'
           + (logged ? (isEn() ? 'Open my client area' : 'Ouvrir mon espace client')
                     : (isEn() ? 'Create my client area' : 'Créer mon espace client'))
@@ -764,7 +825,7 @@ function boot(){
         try{ okBox.scrollIntoView({ behavior:'smooth', block:'center' }); }catch(err){}
         if(D && D.toast) D.toast(isEn() ? 'Request sent!' : 'Demande envoyée !',
           isEn() ? 'The DEC team will contact you on WhatsApp.'
-                 : 'L’équipe DEC vous contacte sur WhatsApp.');
+                 : 'Léquipe DEC vous contacte sur WhatsApp.');
         if(btnGo) btnGo.disabled = false;
         setTimeout(function(){
           window.location.href = logged ? 'espace-client.html#nouvelle' : 'connexion.html#inscription';
