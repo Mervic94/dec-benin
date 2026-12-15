@@ -9,7 +9,7 @@
 //   · Lien direct vers la discussion WhatsApp du client (wa.me, E.164)
 //   · Référence du devis + rappel du contenu (volume, service, inventaire)
 //
--- Déploiement (une fois) :
+// Déploiement (une fois) :
 //   1) Supabase → Edge Functions → Create a new function → « devis-notify »
 //      (éditeur web : coller ce fichier)  — ou CLI :
 //      npx supabase functions deploy devis-notify --project-ref meuqxorqaolhxaxzbxbt
