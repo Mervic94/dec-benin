@@ -1,5 +1,5 @@
 /* ============================================================
-   DEC — inventory.js v2 (devis.html uniquement, section B-2)
+   DEC — inventory.js v3 (devis.html uniquement, section B-2)
 
    Inventaire détaillé par pièces, inspiré des calculateurs
    professionnels : chaque objet a un volume type (m³),
@@ -13,6 +13,9 @@
      tout seul ; sinon un bouton « Charger l'inventaire type »
      le propose sans écraser la saisie.
    · Persistance localStorage « dec-inventory » (quantités).
+   · v3 : bandeau « inventaire restauré de votre dernière
+     visite » au chargement, avec bouton Réinitialiser intégré
+     — le volume restauré ne doit plus sembler tomber du ciel.
    · Bilingue FR/EN (re-render à « dec:lang »).
    ============================================================ */
 (function(){
@@ -114,6 +117,8 @@ var qty = {};       /* { itemId: n } */
 var active = 'sejour';
 var lastPreset = null; /* id du preset chargé en dernier */
 var presetDirty = false; /* l'utilisateur a modifié à la main → ne plus écraser */
+var restored = false;   /* v3 : inventaire non vide restauré de localStorage */
+var banner = null;      /* v3 : élément du bandeau « restauré » */
 
 function load(){
   try{
@@ -222,6 +227,7 @@ function bump(id, d){
   var n = Math.max(0, Math.min(99, countOf(id) + d));
   if(n === 0) delete qty[id]; else qty[id] = n;
   presetDirty = true;
+  restored = false; hideBanner();
   save(); renderTabs(); renderPanels(); renderFoot(); publish();
 }
 function loadPreset(pid){
@@ -230,7 +236,51 @@ function loadPreset(pid){
   Object.keys(pr).forEach(function(k){ qty[k] = pr[k]; });
   lastPreset = pid;
   presetDirty = false;
+  restored = false; hideBanner();
   save(); render(); publish();
+}
+
+/* ============ v3 : BANDEAU « INVENTAIRE RESTAURÉ » ============ */
+/* L'inventaire persiste d'une visite à l'autre : à l'ouverture,
+   le volume affiché semble « tomber du ciel » (ex. 45,3 m³ sans
+   avoir rien saisi aujourd'hui). Le bandeau explique d'où vient
+   ce volume et propose la remise à zéro en un clic. Il ne
+   s'affiche que si l'état restauré survit au boot (un inventaire
+   type rechargé automatiquement via A/ n'est pas une
+   « restauration ») et disparaît dès la première modification. */
+function hideBanner(){
+  if(banner && banner.parentNode) banner.parentNode.removeChild(banner);
+  banner = null;
+}
+function showBanner(){
+  if(!restored || !hasItems() || banner || !TABS.parentNode) return;
+  var tt = totals();
+  banner = document.createElement('div');
+  banner.className = 'inv-restored';
+  banner.setAttribute('role','status');
+  /* Styles en ligne : aucune dépendance CSS (thème sombre du bloc B-2) */
+  banner.style.cssText = 'margin:-2px 0 12px;padding:10px 14px;border-radius:10px;'
+    + 'border:1.5px solid rgba(233,167,12,.55);background:rgba(233,167,12,.16);'
+    + 'color:rgba(255,255,255,.92);font:12.5px/1.5 var(--body),sans-serif;'
+    + 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
+  var txt = document.createElement('span');
+  txt.textContent = t(
+    'Inventaire restauré de votre dernière visite — ' + fmt(tt.vol) + ' m³ · ' + tt.count + ' objet(s).',
+    'Inventory restored from your last visit — ' + fmt(tt.vol) + ' m³ · ' + tt.count + ' item(s).');
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'inv-btn ghost inv-restore';
+  btn.textContent = t('Réinitialiser l’inventaire','Reset inventory');
+  btn.style.cssText = 'min-height:32px;padding:6px 12px;font-size:12px;'
+    + 'border-color:var(--gold);color:var(--gold);flex:none';
+  btn.addEventListener('click', function(){ doReset(); });
+  banner.appendChild(txt);
+  banner.appendChild(btn);
+  TABS.parentNode.insertBefore(banner, TABS);
+}
+function doReset(){
+  qty = {}; lastPreset = null; presetDirty = false; restored = false;
+  save(); hideBanner(); render(); publish();
 }
 
 TABS.addEventListener('click', function(e){
@@ -245,9 +295,34 @@ document.getElementById('invPanels').addEventListener('click', function(e){
   bump(b.dataset.id, b.dataset.act === 'plus' ? 1 : -1);
 });
 var rst = document.getElementById('invReset');
-if(rst) rst.addEventListener('click', function(){
-  qty = {}; lastPreset = null; presetDirty = false; save(); render(); publish();
-});
+if(rst){
+  var rstTimer = null;
+  /* État « armé » : rouge franc en inline styles (aucune dépendance CSS) */
+  function armReset(on){
+    rst.classList.toggle('arm', on);
+    rst.style.borderColor   = on ? '#d64545' : '';
+    rst.style.background    = on ? '#d64545' : '';
+    rst.style.color         = on ? '#ffffff' : '';
+  }
+  rst.addEventListener('click', function(){
+    var lbl = rst.querySelector('span');
+    if(!rstTimer){
+      /* 1er clic : arme la confirmation (évite d'effacer 40 objets d'un clic) */
+      armReset(true);
+      if(lbl) lbl.textContent = t('Confirmer ?', 'Confirm?');
+      rstTimer = setTimeout(function(){
+        rstTimer = null; armReset(false);
+        if(lbl) lbl.textContent = t('Réinitialiser', 'Reset');
+      }, 3500);
+      return;
+    }
+    /* 2e clic dans les 3,5 s : on efface réellement */
+    clearTimeout(rstTimer); rstTimer = null;
+    armReset(false);
+    if(lbl) lbl.textContent = t('Réinitialiser', 'Reset');
+    doReset();
+  });
+}
 var pb = document.getElementById('invPresetBtn');
 if(pb) pb.addEventListener('click', function(){
   var hid = (document.querySelector('input[name=housing]:checked')||{}).value;
@@ -274,18 +349,27 @@ document.addEventListener('dec:housing', function(e){
 });
 
 /* ============ i18n ============ */
-if(D.onLangChange) D.onLangChange(function(){ render(); });
+if(D.onLangChange) D.onLangChange(function(){
+  render();
+  if(banner){ hideBanner(); showBanner(); } /* texte du bandeau à jour */
+});
 
 /* ============ BOOT ============ */
 load();
+restored = hasItems();
 render();
 publish();
+/* Le bandeau attend le boot d'estimator.js : son emitHousing()
+   peut recharger un inventaire type propre → dans ce cas
+   loadPreset() met restored=false et aucun bandeau n'apparaît. */
+if(restored) setTimeout(showBanner, 0);
 
 /* API minimale (tests) */
 window.DEC_INV = {
   totals: totals,
   hasItems: hasItems,
   loadPreset: loadPreset,
+  reset: doReset,
   detail: detail,
   qty: function(){ return qty; }
 };
