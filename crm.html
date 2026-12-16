@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/supabase-config.js?v=1"></script>
+<script src="assets/js/supabase-config.js?v=2"></script>
 <style>
   :root { color-scheme: light; }
   body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
@@ -248,6 +248,10 @@ let filtre    = '';
 let recherche = '';
 let timer     = null;
 let timerSearch = null;
+/* Messagerie client (table devis_messages) */
+let dmTimer    = null;
+let dmRef      = null;
+let unreadRefs = new Set();   // références avec des messages clients non lus
 
 /* ============================== Toast ============================== */
 let toastTimer = null;
@@ -265,6 +269,7 @@ function openModal(id){ $(id).classList.remove('hidden'); }
 function closeModal(id){ $(id).classList.add('hidden'); }
 document.querySelectorAll('[data-close]').forEach((el) => {
   el.addEventListener('click', () => {
+    stopDetailMessaging();
     ['mDetail','mAdd'].forEach(closeModal);
   });
 });
@@ -314,6 +319,7 @@ function showLogin(msg) {
 }
 
 async function signOut() {
+  stopDetailMessaging();
   await supabase.auth.signOut();
   session = null; me = null;
   clearInterval(timer);
@@ -387,9 +393,22 @@ async function fetchQuotes() {
 
 async function refreshQuotes() {
   await fetchQuotes();
+  await refreshUnread();
   renderStats();
   renderFilters();
   renderRows();
+}
+
+/* Références qui ont des messages clients non lus (badge ✉ sur la ligne) */
+async function refreshUnread() {
+  try {
+    const { data, error } = await supabase.from('devis_messages')
+      .select('devis_ref')
+      .eq('sender', 'client')
+      .eq('read_equipe', false)
+      .limit(300);
+    if (!error && data) unreadRefs = new Set(data.map((x) => x.devis_ref));
+  } catch (e) { /* silencieux : le badge ne doit jamais casser la liste */ }
 }
 
 /* ============================== Devis : rendu ============================== */
@@ -448,7 +467,9 @@ function rowHtml(r) {
     '<td class="px-3 py-2.5"><select class="status" data-id="' + r.id + '">' +
       ORDRE.map((s) => '<option value="' + s + '"' + (s === r.status ? ' selected' : '') + '>' + STATUTS[s].fr + '</option>').join('') +
     '</select></td>' +
-    '<td class="px-3 py-2.5 text-right"><button data-det="' + r.id + '" class="text-xs font-semibold text-[#6e1423] hover:underline">Détails</button></td>' +
+    '<td class="px-3 py-2.5 text-right whitespace-nowrap">' +
+      (unreadRefs.has(r.reference) ? '<span class="mr-2 inline-flex items-center rounded-full bg-red-100 text-red-800 ring-1 ring-red-200 text-[10px] font-bold px-1.5 py-0.5">✉ non lu</span>' : '') +
+      '<button data-det="' + r.id + '" class="text-xs font-semibold text-[#6e1423] hover:underline">Détails</button></td>' +
   '</tr>';
 }
 
@@ -506,8 +527,107 @@ function showDetail(id) {
       ligne('Mise à jour', fmtDate(r.updated_at)) +
       ligne('IP (anti-spam)', r.ip ? '<span class="font-mono text-xs">' + esc(r.ip) + '</span>' : '') +
       ligne('Langue', esc(d.langue || 'fr')) +
-    '</table>';
+    '</table>' +
+    /* Messagerie client — table devis_messages (serveur maître).
+       Le client lit/répond dans son espace client (espace-client.html),
+       même hors ligne : sa file d'attente part au retour du réseau. */
+    '<div class="mt-6 border-t border-gray-200 pt-4">' +
+      '<p class="font-semibold text-gray-700 mb-2">Messagerie client <span id="dmCount" class="text-xs font-normal text-gray-400"></span></p>' +
+      '<div id="dmList" class="space-y-2 max-h-72 overflow-y-auto rounded-lg bg-gray-50 border border-gray-200 p-3">' +
+        '<p class="text-gray-400 text-xs">Chargement…</p></div>' +
+      '<div class="mt-3">' +
+        '<textarea id="dmText" rows="3" maxlength="2000" placeholder="Répondre au client… (il le verra dans son espace client)" ' +
+          'class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6e1423]/30"></textarea>' +
+        '<div class="flex items-center justify-between mt-2 gap-2">' +
+          '<p id="dmErr" class="hidden text-xs text-red-700"></p>' +
+          '<button id="dmSend" class="ml-auto rounded-lg bg-[#6e1423] hover:bg-[#8C1D18] text-white px-4 py-2 text-sm font-semibold disabled:opacity-60">Répondre au client</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
   openModal('mDetail');
+  startDetailMessaging(r.reference);
+}
+
+/* ============================== Messagerie client (devis_messages) ============================== */
+async function loadDm(ref) {
+  const list = $('dmList');
+  const { data, error } = await supabase.from('devis_messages')
+    .select('*')
+    .eq('devis_ref', ref)
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (error) {
+    if (list) list.innerHTML = '<p class="text-xs text-red-700">Lecture impossible : ' + esc(error.message) + '</p>';
+    return;
+  }
+  const msgs = data || [];
+  if (list) {
+    list.innerHTML = msgs.length ? msgs.map((m) => {
+      const moi = m.sender === 'equipe';
+      return '<div class="' + (moi ? 'ml-auto bg-[#6e1423] text-white' : 'bg-white border border-gray-200') +
+        ' rounded-xl px-3 py-2 max-w-[85%] w-fit text-sm shadow-sm">' +
+        '<span class="whitespace-pre-wrap">' + esc(m.body) + '</span>' +
+        '<div class="text-[10px] mt-1 opacity-70">' + fmtDate(m.created_at) +
+        (moi ? ' · DEC' : (m.read_client ? ' · lu par le client' : ' · non lu')) +
+        '</div></div>';
+    }).join('')
+      : '<p class="text-xs text-gray-400">Aucun message pour l\u2019instant — écrivez ci-dessous, le client le verra dans son espace client.</p>';
+    list.scrollTop = list.scrollHeight;
+  }
+  const n = msgs.filter((m) => m.sender === 'client' && !m.read_equipe).length;
+  const c = $('dmCount');
+  if (c) c.textContent = n ? '· ' + n + ' non lu' + (n > 1 ? 's' : '') : '';
+  /* Marquer « lus côté équipe » les messages du client affichés */
+  const ids = msgs.filter((m) => m.sender === 'client' && !m.read_equipe).map((m) => m.id);
+  if (ids.length) {
+    const { error: upErr } = await supabase.from('devis_messages')
+      .update({ read_equipe: true }).in('id', ids);
+    if (!upErr) {
+      unreadRefs.delete(ref);
+      renderRows();
+    }
+  }
+}
+
+async function sendDm() {
+  const ta = $('dmText'), btn = $('dmSend'), err = $('dmErr');
+  const body = (ta ? ta.value : '').trim();
+  if (err) err.classList.add('hidden');
+  if (!dmRef) return;
+  if (!body) {
+    if (err) { err.textContent = 'Écrivez un message avant d\u2019envoyer.'; err.classList.remove('hidden'); }
+    return;
+  }
+  if (btn) btn.disabled = true;
+  const { error } = await supabase.from('devis_messages')
+    .insert({ devis_ref: dmRef, sender: 'equipe', body });
+  if (btn) btn.disabled = false;
+  if (error) {
+    if (err) { err.textContent = 'Envoi refusé : ' + error.message; err.classList.remove('hidden'); }
+    return;
+  }
+  if (ta) ta.value = '';
+  toast('Réponse envoyée — le client la voit dans son espace client.');
+  await loadDm(dmRef);
+}
+
+function startDetailMessaging(ref) {
+  dmRef = ref;
+  clearInterval(dmTimer);
+  loadDm(ref);
+  /* Rafraîchissement 15 s tant que la modale est ouverte :
+     les nouveaux messages du client apparaissent tout seuls. */
+  dmTimer = setInterval(() => {
+    if (dmRef && !$('mDetail').classList.contains('hidden')) loadDm(dmRef);
+  }, 15000);
+  const btn = $('dmSend');
+  if (btn) btn.onclick = sendDm;
+}
+
+function stopDetailMessaging() {
+  clearInterval(dmTimer);
+  dmTimer = null;
+  dmRef = null;
 }
 
 /* ============================== Recherche / outils ============================== */
