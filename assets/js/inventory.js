@@ -99,17 +99,26 @@ var ITEMS = [
 
 /* ============ INVENTAIRES TYPES PAR LOGEMENT (config.js ids) ============ */
 var PRESETS = {
+  /* Alignés sur la grille tarifaire v1 (Lot 3) — 9 presets. */
   etudiant: { lit1:1, bureau:1, chbureau:1, commode:1, cartstd:4, valise:1 },
-  chambre:  { lit2:1, arm2:1, commode:1, chevet:1, tv:1, cartstd:4 },
-  appart:   { can3:1, tabbas:1, meubtv:1, tabmang:1, chaise:4, tv:1, lit2:1, arm2:1, commode:1, chevet:1,
+  studio:   { lit2:1, arm2:1, commode:1, chevet:1, tv:1, cartstd:4 },
+  app1ch:   { lit2:1, arm2:1, commode:1, chevet:1, can2:1, tabbas:1, chaise:2, tv:1,
+              frigo:1, micro:1, plach:1, cuisin:1, cartstd:6, cartsdb:1, valise:1 },
+  app2ch:   { can3:1, tabbas:1, meubtv:1, tabmang:1, chaise:4, tv:1, lit2:1, arm2:1, commode:1, chevet:1,
               frigo:1, cuisin:1, micro:1, plach:2, lavlinge:1, cartsdb:2, cartstd:8, valise:2 },
+  app3ch:   { can3:1, canang:1, tabbas:1, meubtv:1, tabmang:1, chaise:6, tv:1, lit2:2, arm2:2, commode:1, chevet:2,
+              frigo:1, cuisin:1, micro:1, plach:2, lavlinge:1, cartsdb:3, cartstd:12, valise:3 },
   villa:    { can3:1, canang:1, fauteuil:2, tabbas:1, meubtv:1, vitrine:1, tabmang:1, chaise:6, tapis:1, tv:1,
               lit2:2, litking:1, arm2:2, arm4:1, commode:2, chevet:2, bureau:1, chbureau:1,
               frigo:1, congel:1, cuisin:1, micro:1, plach:3, placb:2, tabcuis:1,
               lavlinge:1, chauf:1, cartsdb:3, cartstd:14, valise:4, sac:3, plante:2, ventilo:2, clim:2 },
+  duplex:   { can3:1, canang:1, fauteuil:2, tabbas:1, meubtv:1, vitrine:1, tabmang:1, chaise:8, tapis:2, tv:2,
+              lit2:3, litking:1, arm2:3, arm4:1, commode:2, chevet:3, bureau:1, chbureau:1,
+              frigo:1, congel:1, cuisin:1, micro:1, plach:4, placb:2, tabcuis:1,
+              lavlinge:1, chauf:1, cartsdb:4, cartstd:18, valise:5, sac:3, plante:3, ventilo:3, clim:3 },
   bureau:   { bureau:4, chbureau:4, arm2:2, tabmang:1, chaise:6, biblio:2, micro:1, frigo:1,
               cartstd:15, cartliv:4, clim:3, ventilo:3 },
-  industriel:{ cartstd:20, sac:10, cuve:4, groupe:1, moto:1, tabouret:8, cartliv:6 }
+  commerce: { cartstd:20, sac:10, cuve:4, groupe:1, moto:1, tabouret:8, cartliv:6 }
 };
 
 /* ============ ÉTAT ============ */
@@ -297,7 +306,7 @@ document.getElementById('invPanels').addEventListener('click', function(e){
 var rst = document.getElementById('invReset');
 if(rst){
   var rstTimer = null;
-  /* État « armé » : rouge franc en inline styles (aucune dépendance CSS) */
+  /* État « armé » : rouge Franc en inline styles (aucune dépendance CSS) */
   function armReset(on){
     rst.classList.toggle('arm', on);
     rst.style.borderColor   = on ? '#d64545' : '';
@@ -326,7 +335,7 @@ if(rst){
 var pb = document.getElementById('invPresetBtn');
 if(pb) pb.addEventListener('click', function(){
   var hid = (document.querySelector('input[name=housing]:checked')||{}).value;
-  loadPreset(hid && PRESETS[hid] ? hid : 'appart');
+  loadPreset(hid && PRESETS[hid] ? hid : 'app2ch');
 });
 
 /* ============ LIAISON A/ → B-2 ============ */
