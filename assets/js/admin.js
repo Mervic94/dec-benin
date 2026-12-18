@@ -1,5 +1,5 @@
 /* ============================================================
-   DEC — admin.js v1
+   DEC — admin.js v2 (pont Supabase)
    Backoffice SUPPORT / ADMIN (admin.html) :
    - Tableau de bord : statistiques, visites à venir, dernières demandes.
    - Demandes : filtre, détail, parcours complet
@@ -8,14 +8,27 @@
    - Messagerie : un fil par demande, réponse en tant que DEC.
    - Clients : comptes inscrits et leurs demandes.
    - Réglages : mot de passe, export JSON, réinitialisation des données locales.
-   Dépend de assets/js/store.js (DEC_STORE).
+   NOUVEAU (v2) — UN SEUL MOT DE PASSE : si une session Supabase
+   d'équipe (admin ou super_admin — la même que le CRM) est déjà
+   ouverte, le pont admin-supabase.js ouvre le backoffice sans
+   redemander de mot de passe. Les données du backoffice restent
+   locales (localStorage) : seule l'AUTORISATION devient centrale
+   (table profiles). Sans session Supabase, comportement historique
+   conservé (compte admin local via le code d'activation).
+   Dépend de assets/js/store.js (DEC_STORE) + admin-supabase.js.
    ============================================================ */
 (function(){
 'use strict';
 function boot(){
   const S = window.DEC_STORE;
   if(!S) return;
-  const start = function(){
+  const start = async function(){
+    /* UN SEUL MOT DE PASSE : sans session admin locale, le pont
+       vérifie la session Supabase d'équipe et recharge la page
+       connecté. Sinon il ne fait rien (connexion locale normale). */
+    if(!S.currentUser() && typeof window.DEC_SB_BRIDGE === 'function'){
+      try{ await window.DEC_SB_BRIDGE(); }catch(e){ /* silencieux */ }
+    }
     const user = S.requireAuth('admin');
     if(!user) return;
     const L = function(){ return (window.DEC && DEC.LANG()==='en') ? 'en' : 'fr'; };
