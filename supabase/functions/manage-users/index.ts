@@ -8,6 +8,11 @@
 // Actions (POST, corps JSON { action: ... }) :
 //   list         → liste des comptes (auth + profils fusionnés)
 //   create_user  → { email, password, full_name, role: 'admin'|'staff' }
+//                  (compte actif immédiatement avec le mot de passe fourni)
+//   invite_user  → { email, full_name, role: 'admin'|'staff' }
+//                  (invitation Supabase : la personne ouvre le lien reçu par
+//                   e-mail et CHOISIT elle-même son mot de passe à la première
+//                   connexion — page /reinitialiser.html du site)
 //   set_role     → { user_id, role: 'admin'|'staff' }
 //   set_password → { user_id, password }
 //   delete_user  → { user_id }
@@ -20,10 +25,13 @@
 //   · impossible de supprimer son propre compte ;
 //   · mot de passe 8 caractères minimum.
 //
-// Déploiement : Supabase → Edge Functions → Create a new function → nom
-// « manage-users » → coller ce fichier → Deploy.
+// Déploiement : Supabase → Edge Functions → « manage-users » → coller ce
+// fichier → Deploy. (Obligatoire après toute mise à jour de ce fichier.)
 // Secrets : aucun nécessaire (SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY
-// sont injectés automatiquement dans toute Edge Function).
+// sont injectés automatiquement). Optionnel : DEC_SITE_URL pour choisir le
+// domaine des liens d'invitation (défaut : https://decbenin.vercel.app).
+// ⚠️ Le lien d'invitation pointe vers /reinitialiser.html : cette URL doit
+//    être autorisée dans Authentication → URL Configuration → Redirect URLs.
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -37,6 +45,7 @@ const CORS = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const SITE_URL = (Deno.env.get("DEC_SITE_URL") ?? "https://decbenin.vercel.app").replace(/\/+$/, "");
 
 const ROLES_GERABLES = ["admin", "staff"] as const;
 
@@ -158,6 +167,37 @@ Deno.serve(async (req: Request) => {
           );
         if (profErr) return ko("compte créé mais profil non assigné : " + profErr.message, 500);
         return json({ ok: true, id, email, role });
+      }
+
+      /* ------------------------------------------------------------------ */
+      case "invite_user": {
+        const email = emailValide(body.email) ? String(body.email).trim().toLowerCase() : null;
+        const role = String(body.role ?? "");
+        const fullName = String(body.full_name ?? "").trim().slice(0, 80);
+        if (!email) return ko("adresse e-mail invalide");
+        if (!(ROLES_GERABLES as readonly string[]).includes(role)) {
+          return ko("rôle invalide — choisissez admin ou staff");
+        }
+        const { data: invited, error: invErr } = await admin.auth.admin.inviteUserByEmail(
+          email,
+          { redirectTo: SITE_URL + "/reinitialiser.html" }
+        );
+        if (invErr) {
+          const msg = /already|exists|déjà/i.test(invErr.message)
+            ? "un compte existe déjà avec cette adresse"
+            : invErr.message;
+          return ko("invitation impossible : " + msg, 409);
+        }
+        const id = invited?.user?.id;
+        if (!id) return ko("invitation envoyée sans identifiant retourné", 500);
+        const { error: profErr } = await admin
+          .from("profiles")
+          .upsert(
+            { id, full_name: fullName || email, role },
+            { onConflict: "id" }
+          );
+        if (profErr) return ko("invitation envoyée mais profil non assigné : " + profErr.message, 500);
+        return json({ ok: true, id, email, role, invited: true });
       }
 
       /* ------------------------------------------------------------------ */
