@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Nouveau mot de passe — DEC | Déménagement Express Cotonou</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script src="assets/js/supabase-config.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f3f4f6; color: #111827; margin: 0;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .card { width: 100%; max-width: 420px; background: #fff; border-radius: 16px; box-shadow: 0 20px 45px rgba(0,0,0,.12); padding: 32px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .brand .tile { width: 44px; height: 44px; border-radius: 12px; background: #6e1423; color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 18px; }
+  .brand h1 { font-size: 17px; margin: 0; line-height: 1.2; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: #6b7280; }
+  label { display: block; font-size: 14px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+  input[type=email], input[type=password] {
+    width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; font-size: 15px; margin-bottom: 16px;
+  }
+  input:focus { outline: none; border-color: #6e1423; box-shadow: 0 0 0 3px rgba(110,20,35,.25); }
+  button.btn {
+    width: 100%; border: 0; border-radius: 8px; background: #6e1423; color: #fff; font-weight: 600;
+    padding: 11px 16px; font-size: 15px; cursor: pointer; transition: background .15s;
+  }
+  button.btn:hover { background: #8C1D18; }
+  button.btn:disabled { opacity: .6; cursor: default; }
+  .err { display: none; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; font-size: 14px;
+         background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .err.on { display: block; }
+  .note { font-size: 12.5px; color: #6b7280; line-height: 1.55; margin-top: 18px; }
+  .ok { display: none; text-align: center; }
+  .ok.on { display: block; }
+  .ok .tick { width: 52px; height: 52px; margin: 4px auto 14px; border-radius: 50%; background: #dcfce7; color: #15803d;
+              display: grid; place-items: center; font-size: 26px; font-weight: 900; }
+  .ok h2 { font-size: 18px; margin: 0 0 8px; }
+  .ok p { font-size: 14px; color: #4b5563; margin: 0 0 18px; }
+  .ok a.btnlink, a.plain {
+    display: inline-block; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+    text-decoration: none; margin: 4px 4px 0;
+  }
+  .ok a.btnlink { background: #6e1423; color: #fff; }
+  .ok a.btnlink:hover { background: #8C1D18; }
+  a.plain { border: 1px solid #d1d5db; color: #374151; background: #fff; }
+  a.plain:hover { border-color: #9ca3af; }
+  .hidden { display: none !important; }
+  .avwrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 18px; }
+  .avwrap img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid #6e1423; }
+  .avwrap span { font-size: 12px; color: #6b7280; margin-top: 6px; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="tile">D</div>
+      <div>
+        <h1>Mot de passe DEC</h1>
+        <p>Déménagement Express Cotonou</p>
+      </div>
+    </div>
+
+    <!-- ===== ÉTAPE 1 : demander le lien ===== -->
+    <section id="stDemand">
+      <h2 style="font-size:16px;margin:0 0 6px">Mot de passe oublié ?</h2>
+      <p style="font-size:14px;color:#4b5563;margin:0 0 16px">
+        Entrez l'adresse e-mail de votre compte d'équipe (CRM). Vous recevrez un lien
+        pour choisir un nouveau mot de passe.
+      </p>
+      <p id="rErr" class="err"></p>
+      <form id="fDemand" novalidate>
+        <label for="rEmail">Adresse e-mail</label>
+        <input id="rEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" required>
+        <button class="btn" id="rBtn" type="submit">Envoyer le lien de réinitialisation</button>
+      </form>
+      <p class="note">
+        Comptes de l'équipe DEC (CRM Devis). Vous n'avez rien reçu après quelques minutes ?
+        Vérifiez le dossier Spam, puis réessayez.
+      </p>
+      <p class="note" style="margin-top:6px">
+        Compte <b>client</b> (espace client) ?
+        <a href="connexion.html" style="color:#6e1423;font-weight:600">Retour à la connexion</a>
+        — écrivez-nous sur WhatsApp et nous vous aidons à récupérer l'accès.
+      </p>
+    </section>
+
+    <!-- ===== ÉTAPE 2 : lien reçu / invitation / session active ===== -->
+    <section id="stSet" class="hidden">
+      <p id="sAva" class="avwrap hidden"><img id="sAvaImg" alt=""><span id="sAvaTxt"></span></p>
+      <h2 id="sTitle" style="font-size:16px;margin:0 0 6px">Choisir un nouveau mot de passe</h2>
+      <p style="font-size:14px;color:#4b5563;margin:0 0 16px">
+        8 caractères minimum. Choisissez-en un que vous n'utilisez nulle part ailleurs.
+      </p>
+      <p id="sErr" class="err"></p>
+      <form id="fSet" novalidate>
+        <label for="sPass">Nouveau mot de passe</label>
+        <input id="sPass" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required>
+        <label for="sPass2">Confirmer le mot de passe</label>
+        <input id="sPass2" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required>
+        <button class="btn" id="sBtn" type="submit">Enregistrer le mot de passe</button>
+      </form>
+    </section>
+
+    <!-- ===== ÉTAPE 3 : terminé ===== -->
+    <section id="stDone" class="ok">
+      <div class="tick">✓</div>
+      <h2 id="dTitle">Mot de passe mis à jour</h2>
+      <p>Vous pouvez maintenant vous connecter avec votre e-mail et ce nouveau mot de passe.</p>
+      <div>
+        <a class="btnlink" id="dCrm" href="crm.html">Ouvrir le CRM Devis</a>
+        <a class="plain" href="connexion.html">Connexion client</a>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function(){
+"use strict";
+const SB = window.DEC_SUPABASE;
+if(!SB || !window.supabase){ document.body.innerHTML = '<p style="padding:24px">Erreur de configuration. Contactez le support DEC.</p>'; return; }
+const sb = window.supabase.createClient(SB.url, SB.anonKey);
+const $ = function(id){ return document.getElementById(id); };
+const stDemand = $('stDemand'), stSet = $('stSet'), stDone = $('stDone');
+
+function show(section){
+  [stDemand, stSet, stDone].forEach(function(s){ s.classList.add('hidden'); });
+  section.classList.remove('hidden');
+}
+function err(boxId, msg){
+  const e = $(boxId);
+  e.textContent = msg || '';
+  e.classList.toggle('on', !!msg);
+}
+
+/* ---- Un lien (réinitialisation ou invitation) vient d'être ouvert :
+       Supabase a établi la session et déclenche un événement. ---- */
+sb.auth.onAuthStateChange(function(evt, sess){
+  if(evt === 'PASSWORD_RECOVERY'){ show(stSet); $('sTitle').textContent = 'Choisir un nouveau mot de passe'; }
+  else if(evt === 'SIGNED_IN' && sess && !stDone.classList.contains('hidden') === false){ /* géré ci-dessous */ }
+  if(evt === 'SIGNED_IN' && sess && !stDone.classList.contains('hidden')) return;
+  if(evt === 'SIGNED_IN' && sess){ show(stSet); maybeInvite(sess); }
+});
+
+async function maybeInvite(sess){
+  /* Invitation : le compte vient d'être créé, il n'a jamais de mot de passe.
+     Supabase ne le dit pas directement — on affine juste le libellé
+     pour les comptes récemment créés. */
+  try{
+    const created = sess.user && sess.user.created_at ? new Date(sess.user.created_at).getTime() : 0;
+    if(created && Date.now() - created < 1000*60*60*24*2){
+      $('sTitle').textContent = 'Bienvenue dans l\u2019équipe DEC — choisissez votre mot de passe';
+    }
+  }catch(e){}
+}
+
+(async function boot(){
+  try{
+    const { data } = await sb.auth.getSession();
+    if(data && data.session){
+      show(stSet);
+      maybeInvite(data.session);
+      /* Aperçu du compte (nom / avatar du profil) */
+      try{
+        const { data: prof } = await sb.from('profiles')
+          .select('full_name, avatar_url').eq('id', data.session.user.id).single();
+        if(prof){
+          if(prof.avatar_url){
+            $('sAvaImg').src = prof.avatar_url;
+            $('sAvaTxt').textContent = prof.full_name || '';
+            $('sAva').classList.remove('hidden');
+          }else if(prof.full_name){
+            $('sAvaTxt').textContent = prof.full_name;
+            $('sAva').classList.remove('hidden');
+            $('sAvaImg').style.display = 'none';
+          }
+        }
+      }catch(e){}
+    }
+  }catch(e){}
+})();
+
+/* ---- Demande de lien ---- */
+$('fDemand').addEventListener('submit', async function(e){
+  e.preventDefault();
+  err('rErr', '');
+  const email = $('rEmail').value.trim();
+  const btn = $('rBtn');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err('rErr', 'Adresse e-mail invalide.'); return; }
+  btn.disabled = true; btn.textContent = 'Envoi…';
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: location.origin + '/reinitialiser'
+  });
+  btn.disabled = false; btn.textContent = 'Envoyer le lien de réinitialisation';
+  if(error){
+    err('rErr', /rate/i.test(error.message)
+      ? 'Trop de tentatives — réessayez dans quelques minutes.'
+      : 'Envoi impossible : ' + error.message);
+    return;
+  }
+  stDemand.innerHTML =
+    '<h2 style="font-size:16px;margin:0 0 10px">Vérifiez votre boîte e-mail</h2>' +
+    '<p style="font-size:14px;color:#4b5563;line-height:1.6">Un lien de réinitialisation vient d\u2019être envoyé à ' +
+    '<b>' + email.replace(/[<>&"]/g,'') + '</b>. Ouvrez-le sur CET appareil pour choisir votre nouveau mot de passe ' +
+    '(le lien expire après quelque temps). Pensez au dossier Spam.</p>' +
+    '<p class="note" style="margin-top:14px"><a href="crm.html" style="color:#6e1423;font-weight:600">Retour au CRM</a></p>';
+});
+
+/* ---- Enregistrement du nouveau mot de passe ---- */
+$('fSet').addEventListener('submit', async function(e){
+  e.preventDefault();
+  err('sErr', '');
+  const p1 = $('sPass').value, p2 = $('sPass2').value;
+  if(p1.length < 8){ err('sErr', '8 caractères minimum.'); return; }
+  if(p1 !== p2){ err('sErr', 'Les deux mots de passe ne sont pas identiques.'); return; }
+  const btn = $('sBtn');
+  btn.disabled = true; btn.textContent = 'Enregistrement…';
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  if(error){
+    btn.disabled = false; btn.textContent = 'Enregistrer le mot de passe';
+    err('sErr', /expired|invalid/i.test(error.message)
+      ? 'Lien expiré ou invalide — demandez un nouveau lien.'
+      : 'Enregistrement impossible : ' + error.message);
+    if(/expired|invalid/i.test(error.message)) show(stDemand);
+    return;
+  }
+  try{ await sb.auth.signOut(); }catch(e){}
+  $('dTitle').textContent = 'Mot de passe enregistré';
+  show(stDone);
+});
+})();
+</script>
+</body>
+</html>
