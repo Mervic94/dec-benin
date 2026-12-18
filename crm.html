@@ -53,7 +53,10 @@
         Se connecter
       </button>
     </form>
-    <p class="mt-5 text-[11px] leading-relaxed text-gray-400">
+    <p class="mt-4 text-center">
+      <a href="reinitialiser.html" class="text-xs font-semibold text-[#6e1423] hover:underline">Mot de passe oublié ?</a>
+    </p>
+    <p class="mt-3 text-[11px] leading-relaxed text-gray-400">
       Accès réservé à l'équipe DEC (staff, admin, super admin).<br>
       Toute connexion est enregistrée par Supabase Auth.
     </p>
@@ -77,10 +80,12 @@
         <button data-tab="equipe" id="tabEquipe" class="tab-btn px-3 py-1.5 rounded-md text-sm font-semibold" hidden>Équipe</button>
       </nav>
       <div class="flex items-center gap-3">
+        <img id="hAva" class="w-8 h-8 rounded-full object-cover ring-2 ring-white/40 hidden" alt="" src="">
         <div class="text-right leading-tight hidden sm:block">
           <p id="hName" class="text-sm font-semibold">…</p>
           <p><span id="hRole" class="inline-block text-[10px] font-bold uppercase tracking-wide bg-white/20 rounded px-1.5 py-0.5">…</span></p>
         </div>
+        <button id="bProfile" class="text-sm bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 font-medium transition">Mon profil</button>
         <button id="bLogout" class="text-sm bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 font-medium transition">Déconnexion</button>
       </div>
     </div>
@@ -137,7 +142,7 @@
       <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-bold text-lg">Équipe DEC</h2>
-          <p class="text-sm text-gray-500">Panneau réservé aux <b>super admins</b> : créer des comptes, attribuer les rôles admin / staff, réinitialiser les mots de passe, supprimer un accès.</p>
+          <p class="text-sm text-gray-500">Panneau réservé aux <b>super admins</b> : créer des comptes, inviter par e-mail, attribuer les rôles admin / staff, réinitialiser les mots de passe, supprimer un accès.</p>
         </div>
         <button id="bAddUser" class="rounded-lg bg-[#6e1423] hover:bg-[#8C1D18] text-white px-4 py-2 text-sm font-semibold">+ Ajouter un membre</button>
       </div>
@@ -193,10 +198,16 @@
         <input id="aName" type="text" maxlength="80" class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6e1423]/30">
       </div>
       <div>
-        <label class="block text-sm font-medium mb-1" for="aPass">Mot de passe (8 caractères min.) *</label>
-        <input id="aPass" type="text" minlength="8" required autocomplete="new-password"
+        <label class="flex items-start gap-2 text-sm">
+          <input id="aInvite" type="checkbox" class="mt-1" checked>
+          <span>Envoyer une <b>invitation par e-mail</b> — la personne ouvre le lien et choisit elle-même son mot de passe à la première connexion (recommandé).</span>
+        </label>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="aPass">Ou mot de passe provisoire (8 caractères min.)</label>
+        <input id="aPass" type="text" minlength="8" autocomplete="new-password"
                class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6e1423]/30">
-        <p class="text-xs text-gray-400 mt-1">Communiquez-le au membre par un canal sûr, puis il pourra le changer.</p>
+        <p class="text-xs text-gray-400 mt-1">Laissez vide si l'invitation par e-mail est cochée — sinon communiquez ce mot de passe au membre par un canal sûr.</p>
       </div>
       <div>
         <label class="block text-sm font-medium mb-1" for="aRole">Rôle *</label>
@@ -207,7 +218,45 @@
         <p class="text-xs text-gray-400 mt-1">Le rôle <b>super admin</b> est réservé aux 2 comptes fondateurs de DEC.</p>
       </div>
       <p id="aErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
-      <button type="submit" id="aBtn" class="w-full rounded-lg bg-[#6e1423] hover:bg-[#8C1D18] text-white font-semibold py-2.5 disabled:opacity-60">Créer le compte</button>
+      <button type="submit" id="aBtn" class="w-full rounded-lg bg-[#6e1423] hover:bg-[#8C1D18] text-white font-semibold py-2.5 disabled:opacity-60">Envoyer l'invitation</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============================== MODALE MON PROFIL ============================== -->
+<div id="mProfile" class="fixed inset-0 z-40 hidden">
+  <div class="absolute inset-0 bg-black/50" data-close></div>
+  <div class="relative z-10 max-w-md mx-auto mt-16 bg-white rounded-2xl shadow-2xl fade-in">
+    <div class="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+      <h3 class="font-bold">Mon profil</h3>
+      <button class="text-gray-400 hover:text-gray-700 text-2xl leading-none" data-close>×</button>
+    </div>
+    <form id="fProfile" class="px-6 py-5 space-y-4">
+      <div class="flex flex-col items-center gap-2">
+        <img id="pAvaImg" class="w-20 h-20 rounded-full object-cover ring-2 ring-[#6e1423]/30" alt="" src="">
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-semibold text-[#6e1423] hover:underline cursor-pointer">
+            Changer la photo<input id="pAvaFile" type="file" accept="image/png,image/jpeg" class="hidden">
+          </label>
+          <button type="button" id="pAvaDel" class="text-xs font-semibold text-red-700 hover:underline">Supprimer</button>
+        </div>
+        <p class="text-[11px] text-gray-400 text-center">JPG ou PNG — la photo est recadrée en rond (256 px).</p>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="pEmail">E-mail (identifiant)</label>
+        <input id="pEmail" type="email" disabled class="w-full rounded-lg border border-gray-200 bg-gray-50 text-gray-500 px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="pName">Nom complet</label>
+        <input id="pName" type="text" maxlength="80" class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6e1423]/30">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="pPhone">Téléphone</label>
+        <input id="pPhone" type="tel" maxlength="30" class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6e1423]/30">
+      </div>
+      <p id="pErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+      <button type="submit" id="pBtn" class="w-full rounded-lg bg-[#6e1423] hover:bg-[#8C1D18] text-white font-semibold py-2.5 disabled:opacity-60">Enregistrer</button>
+      <p class="text-[11px] text-gray-400">Vos informations sont protégées (RLS) : vous seul pouvez modifier votre profil. Le changement d'e-mail d'un compte d'équipe passe par un super admin.</p>
     </form>
   </div>
 </div>
@@ -232,6 +281,8 @@ const nf  = new Intl.NumberFormat('fr-FR');
 const fmtDate = (iso) => { try { return new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(iso)); } catch(e){ return iso || '—'; } };
 const fmtJour = (iso) => { try { return new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(iso)); } catch(e){ return iso || '—'; } };
 
+const AVA_PLACEHOLDER = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="%23e5e7eb"/><circle cx="12" cy="9" r="4" fill="%239ca3af"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" fill="%239ca3af"/></svg>';
+
 const STATUTS = {
   pending:   { fr:'En attente', chip:'bg-amber-100 text-amber-800 ring-amber-200',   dot:'bg-amber-500'   },
   contacted: { fr:'Contacté',   chip:'bg-blue-100 text-blue-800 ring-blue-200',     dot:'bg-blue-500'    },
@@ -241,7 +292,7 @@ const STATUTS = {
 };
 const ORDRE = ['pending','contacted','confirmed','completed','cancelled'];
 
-let me        = null;   // profil { role, full_name }
+let me        = null;   // profil { role, full_name, phone, avatar_url }
 let session   = null;
 let quotes    = [];
 let filtre    = '';
@@ -270,7 +321,7 @@ function closeModal(id){ $(id).classList.add('hidden'); }
 document.querySelectorAll('[data-close]').forEach((el) => {
   el.addEventListener('click', () => {
     stopDetailMessaging();
-    ['mDetail','mAdd'].forEach(closeModal);
+    ['mDetail','mAdd','mProfile'].forEach(closeModal);
   });
 });
 
@@ -286,7 +337,7 @@ function waDigits(tel) {
 async function loadProfile(userId) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, role, full_name')
+    .select('id, role, full_name, phone, avatar_url')
     .eq('id', userId)
     .single();
   if (error || !data) return null;
@@ -304,6 +355,8 @@ async function afterLogin(sess) {
   me = prof;
   $('hName').textContent = prof.full_name || sess.user.email;
   $('hRole').textContent = prof.role === 'super_admin' ? 'Super admin' : prof.role;
+  if (prof.avatar_url) { $('hAva').src = prof.avatar_url; $('hAva').classList.remove('hidden'); }
+  else { $('hAva').classList.add('hidden'); $('hAva').removeAttribute('src'); }
   $('tabEquipe').hidden = prof.role !== 'super_admin';
   $('vLogin').hidden = true;
   $('vApp').hidden = false;
@@ -665,6 +718,104 @@ $('bCsv').addEventListener('click', () => {
   toast('Export CSV téléchargé (' + quotes.length + ' lignes).');
 });
 
+/* ============================== Mon profil (photo, nom, téléphone) ============================== */
+let avaData   = null;   // dataURL de la photo choisie, pas encore enregistrée
+let avaRemove = false;  // demande de suppression de la photo
+
+function openProfile(){
+  if(!session || !me) return;
+  $('pEmail').value   = session.user.email || '';
+  $('pName').value    = me.full_name || '';
+  $('pPhone').value   = me.phone || '';
+  $('pAvaImg').src    = me.avatar_url || AVA_PLACEHOLDER;
+  avaData = null; avaRemove = false;
+  $('pErr').classList.add('hidden');
+  openModal('mProfile');
+}
+
+function fileToJpeg(file, size){
+  return new Promise(function(resolve, reject){
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = function(){
+      try{
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        const s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s)/2, (img.height - s)/2, s, s, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      }catch(err){ URL.revokeObjectURL(url); reject(err); }
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('image illisible')); };
+    img.src = url;
+  });
+}
+
+async function uploadAvatar(uid, dataUrl){
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = uid + '/avatar-' + Date.now() + '.jpg';
+  const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+  if (error) throw new Error('Envoi de la photo refusé : ' + error.message);
+  const { data: pub } = supabase.storage.from('avatars').getPublicUrl(path);
+  return pub.publicUrl;
+}
+
+$('bProfile').addEventListener('click', openProfile);
+
+$('pAvaFile').addEventListener('change', async function(){
+  const f = this.files && this.files[0];
+  this.value = '';
+  if(!f) return;
+  if(f.size > 8 * 1024 * 1024){ toast('Photo trop lourde (8 Mo maximum).', true); return; }
+  try{
+    avaData = await fileToJpeg(f, 256);
+    avaRemove = false;
+    $('pAvaImg').src = avaData;
+  }catch(e){ toast('Photo illisible — choisissez un JPG ou un PNG.', true); }
+});
+
+$('pAvaDel').addEventListener('click', function(){
+  avaData = null;
+  avaRemove = true;
+  $('pAvaImg').src = AVA_PLACEHOLDER;
+});
+
+$('fProfile').addEventListener('submit', async function(e){
+  e.preventDefault();
+  if(!session) return;
+  const btn = $('pBtn'), errBox = $('pErr');
+  errBox.classList.add('hidden');
+  const name  = $('pName').value.trim();
+  const phone = $('pPhone').value.trim();
+  if(name.length < 2){
+    errBox.textContent = 'Indiquez votre nom complet.';
+    errBox.classList.remove('hidden');
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Enregistrement…';
+  try{
+    const patch = { full_name: name, phone: phone };
+    if(avaRemove) patch.avatar_url = null;
+    if(avaData) patch.avatar_url = await uploadAvatar(session.user.id, avaData);
+    const { error } = await supabase.from('profiles').update(patch).eq('id', session.user.id);
+    if(error) throw new Error(error.message);
+    me.full_name = name;
+    me.phone = phone;
+    me.avatar_url = (patch.avatar_url !== undefined) ? patch.avatar_url : me.avatar_url;
+    $('hName').textContent = me.full_name || session.user.email;
+    if(me.avatar_url){ $('hAva').src = me.avatar_url; $('hAva').classList.remove('hidden'); }
+    else { $('hAva').classList.add('hidden'); $('hAva').removeAttribute('src'); }
+    toast('Profil mis à jour.');
+    closeModal('mProfile');
+  }catch(ex){
+    errBox.textContent = 'Enregistrement refusé : ' + ex.message;
+    errBox.classList.remove('hidden');
+  }
+  btn.disabled = false; btn.textContent = 'Enregistrer';
+});
+
 /* ============================== Équipe (super admin) ============================== */
 async function callManageUsers(payload) {
   if (!session) throw new Error('session expirée');
@@ -751,28 +902,55 @@ function renderTeam(membres) {
   });
 }
 
-$('bAddUser').addEventListener('click', () => { $('aErr').classList.add('hidden'); openModal('mAdd'); });
+/* Ajout d'un membre : invitation par e-mail OU création directe */
+function syncAddMode(){
+  const invite = $('aInvite').checked;
+  $('aPass').required = !invite;
+  $('aPass').closest('div').hidden = invite;
+  $('aBtn').textContent = invite ? "Envoyer l'invitation" : 'Créer le compte';
+}
+$('aInvite').addEventListener('change', syncAddMode);
+
+$('bAddUser').addEventListener('click', () => {
+  $('aErr').classList.add('hidden');
+  $('aInvite').checked = true;
+  syncAddMode();
+  openModal('mAdd');
+});
+
 $('fAdd').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $('aBtn'), err = $('aErr');
   err.classList.add('hidden');
-  const email = $('aEmail').value.trim();
-  const name  = $('aName').value.trim();
-  const pass  = $('aPass').value;
-  const role  = $('aRole').value;
-  if (pass.length < 8) { err.textContent = 'Mot de passe : 8 caractères minimum.'; err.classList.remove('hidden'); return; }
-  btn.disabled = true; btn.textContent = 'Création…';
+  const email  = $('aEmail').value.trim();
+  const name   = $('aName').value.trim();
+  const pass   = $('aPass').value;
+  const role   = $('aRole').value;
+  const invite = $('aInvite').checked;
+  if(!invite && pass.length < 8) {
+    err.textContent = 'Mot de passe : 8 caractères minimum (ou cochez « invitation par e-mail »).';
+    err.classList.remove('hidden');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = invite ? 'Envoi…' : 'Création…';
   try {
-    const j = await callManageUsers({ action: 'create_user', email, password: pass, full_name: name, role });
-    toast('Compte créé : ' + j.email + ' (' + (j.role === 'admin' ? 'Admin' : 'Staff') + ')');
+    const j = invite
+      ? await callManageUsers({ action: 'invite_user', email, full_name: name, role })
+      : await callManageUsers({ action: 'create_user', email, password: pass, full_name: name, role });
+    toast(invite
+      ? 'Invitation envoyée à ' + j.email + ' — la personne choisira son mot de passe en ouvrant le lien.'
+      : 'Compte créé : ' + j.email + ' (' + (j.role === 'admin' ? 'Admin' : 'Staff') + ')');
     closeModal('mAdd');
     $('fAdd').reset();
+    syncAddMode();
     refreshTeam();
   } catch (ex) {
     err.textContent = ex.message;
     err.classList.remove('hidden');
   }
-  btn.disabled = false; btn.textContent = 'Créer le compte';
+  btn.disabled = false;
+  syncAddMode();
 });
 
 })();
